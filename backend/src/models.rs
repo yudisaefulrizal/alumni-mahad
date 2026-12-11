@@ -279,7 +279,9 @@ pub struct PostDto {
     pub tags: String,
     pub likes_count: i64,
     pub comments_count: i64,
+    pub reports_count: i64,
     pub liked_by_me: i64,
+    pub reported_by_me: i64,
     pub created_at: String,
 }
 
@@ -306,6 +308,18 @@ pub struct PostCommentDto {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateCommentRequest {
     pub content: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ReportPostRequest {
+    pub reason: Option<String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReportPostResponse {
+    pub message: String,
+    pub deleted: bool,
+    pub reports_count: i64,
 }
 
 // 5. Koneksi & Rekomendasi

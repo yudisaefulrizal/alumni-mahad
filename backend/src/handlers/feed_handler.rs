@@ -10,7 +10,10 @@ use uuid::Uuid;
 use crate::{
     auth::{AppState, AuthUser},
     error::{AppError, AppResult},
-    models::{ApiMessage, CreateCommentRequest, CreatePostRequest, PostCommentDto, PostDto},
+    models::{
+        ApiMessage, CreateCommentRequest, CreatePostRequest, PostCommentDto, PostDto,
+        ReportPostRequest, ReportPostResponse,
+    },
 };
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -38,8 +41,9 @@ pub async fn list_posts(
                u.avatar_url AS author_avatar_url,
                u.graduation_year AS author_graduation_year, u.headline AS author_headline,
                p.category, p.title, p.content, p.image_url, p.tags,
-               p.likes_count, p.comments_count,
+               p.likes_count, p.comments_count, p.reports_count,
                EXISTS(SELECT 1 FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = ?) AS liked_by_me,
+               EXISTS(SELECT 1 FROM post_reports pr WHERE pr.post_id = p.id AND pr.user_id = ?) AS reported_by_me,
                p.created_at
         FROM posts p
         JOIN users u ON u.id = p.author_id
@@ -48,6 +52,7 @@ pub async fn list_posts(
         LIMIT ?
         "#,
     )
+    .bind(&auth.id)
     .bind(&auth.id)
     .bind(query.category.as_deref())
     .bind(query.category.as_deref())
@@ -94,7 +99,7 @@ pub async fn create_post(
                u.avatar_url AS author_avatar_url,
                u.graduation_year AS author_graduation_year, u.headline AS author_headline,
                p.category, p.title, p.content, p.image_url, p.tags,
-               p.likes_count, p.comments_count, 0 AS liked_by_me, p.created_at
+               p.likes_count, p.comments_count, p.reports_count, 0 AS liked_by_me, 0 AS reported_by_me, p.created_at
         FROM posts p
         JOIN users u ON u.id = p.author_id
         WHERE p.id = ?
@@ -229,4 +234,79 @@ pub async fn create_comment(
     .await?;
 
     Ok((StatusCode::CREATED, Json(item)))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/feed/{id}/report",
+    tag = "Linimasa Kabar & Wawasan",
+    params(("id" = String, Path, description = "ID Post")),
+    request_body = ReportPostRequest,
+    responses((status = 200, description = "Laporan dicatat; kiriman dihapus otomatis jika > 3 laporan", body = ReportPostResponse))
+)]
+pub async fn report_post(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(id): Path<String>,
+    Json(req): Json<ReportPostRequest>,
+) -> AppResult<Json<ReportPostResponse>> {
+    let author_id: Option<String> = sqlx::query_scalar("SELECT author_id FROM posts WHERE id = ?")
+        .bind(&id)
+        .fetch_optional(&state.db)
+        .await?;
+
+    let author_id = author_id.ok_or_else(|| AppError::not_found("Kiriman tidak ditemukan"))?;
+    if author_id == auth.id {
+        return Err(AppError::bad_request(
+            "Tidak dapat melaporkan kiriman sendiri",
+        ));
+    }
+
+    let already: Option<(i64,)> =
+        sqlx::query_as("SELECT 1 FROM post_reports WHERE post_id = ? AND user_id = ?")
+            .bind(&id)
+            .bind(&auth.id)
+            .fetch_optional(&state.db)
+            .await?;
+
+    if already.is_some() {
+        return Err(AppError::conflict("Anda sudah melaporkan kiriman ini"));
+    }
+
+    sqlx::query("INSERT INTO post_reports (post_id, user_id, reason) VALUES (?, ?, ?)")
+        .bind(&id)
+        .bind(&auth.id)
+        .bind(req.reason.as_deref().unwrap_or("").trim())
+        .execute(&state.db)
+        .await?;
+
+    let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM post_reports WHERE post_id = ?")
+        .bind(&id)
+        .fetch_one(&state.db)
+        .await?;
+
+    if count.0 > 3 {
+        sqlx::query("DELETE FROM posts WHERE id = ?")
+            .bind(&id)
+            .execute(&state.db)
+            .await?;
+
+        return Ok(Json(ReportPostResponse {
+            message: "Kiriman telah dihapus otomatis karena melebihi 3 laporan".to_string(),
+            deleted: true,
+            reports_count: count.0,
+        }));
+    }
+
+    sqlx::query("UPDATE posts SET reports_count = ? WHERE id = ?")
+        .bind(count.0)
+        .bind(&id)
+        .execute(&state.db)
+        .await?;
+
+    Ok(Json(ReportPostResponse {
+        message: "Laporan berhasil dikirim".to_string(),
+        deleted: false,
+        reports_count: count.0,
+    }))
 }

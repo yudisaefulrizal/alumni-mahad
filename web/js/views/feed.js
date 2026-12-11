@@ -1,5 +1,6 @@
 import { api } from '../api.js';
-import { avatarHtml, escapeHtml, genderBadge, toast } from '../components/ui.js';
+import { state } from '../state.js';
+import { avatarHtml, escapeHtml, genderBadge, openModal, toast } from '../components/ui.js';
 import { navigate } from '../router.js';
 
 const CATEGORY_LABELS = {
@@ -107,6 +108,13 @@ export async function renderFeedView(container) {
               <button class="btn btn-secondary btn-sm toggle-comments-btn" data-id="${escapeHtml(p.id)}">
                 Komentar (${p.comments_count})
               </button>
+              ${
+                p.author_id !== state.user?.id
+                  ? `<button class="btn btn-secondary btn-sm report-btn" data-id="${escapeHtml(p.id)}" ${p.reported_by_me ? 'disabled' : ''}>
+                      ${p.reported_by_me ? 'Dilaporkan' : 'Laporkan'}
+                    </button>`
+                  : ''
+              }
             </div>
             <div class="comments-box stack" id="comments-${escapeHtml(p.id)}" style="display:none; border-top:1px solid var(--bg-subtle); padding-top:0.6rem;"></div>
           </article>
@@ -166,6 +174,37 @@ export async function renderFeedView(container) {
         } catch (err) {
           toast(err.message, true);
         }
+      });
+    });
+
+    container.querySelectorAll('.report-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openModal(
+          'Laporkan Kiriman',
+          `<form id="report-post-form" class="form-grid">
+            <p class="muted" style="margin:0;">Kiriman yang menerima lebih dari 3 laporan dari alumni akan dihapus secara otomatis.</p>
+            <div class="field">
+              <label>Alasan Laporan (Opsional)</label>
+              <textarea name="reason" placeholder="Misal: informasi tidak akurat, promosi jualan, atau kurang sesuai adab komunitas..."></textarea>
+            </div>
+            <button type="submit" class="btn">Kirim Laporan</button>
+          </form>`,
+          (close) => {
+            document.getElementById('report-post-form')?.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              try {
+                const res = await api.post(`/feed/${btn.dataset.id}/report`, {
+                  reason: new FormData(e.target).get('reason') || '',
+                });
+                toast(res.message);
+                close();
+                load();
+              } catch (err) {
+                toast(err.message, true);
+              }
+            });
+          },
+        );
       });
     });
 

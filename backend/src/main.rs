@@ -92,6 +92,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             get(feed_handler::list_posts).post(feed_handler::create_post),
         )
         .route("/feed/:id/like", post(feed_handler::toggle_like_post))
+        .route("/feed/:id/report", post(feed_handler::report_post))
         .route(
             "/feed/:id/comments",
             get(feed_handler::list_comments).post(feed_handler::create_comment),
