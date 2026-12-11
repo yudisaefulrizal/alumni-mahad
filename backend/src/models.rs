@@ -322,34 +322,7 @@ pub struct ReportPostResponse {
     pub reports_count: i64,
 }
 
-// 5. Koneksi & Rekomendasi
-#[derive(Debug, Serialize, FromRow, ToSchema)]
-pub struct ConnectionDto {
-    pub id: String,
-    pub requester_id: String,
-    pub addressee_id: String,
-    pub peer_id: String,
-    pub peer_name: String,
-    pub peer_headline: String,
-    pub peer_city: String,
-    pub peer_graduation_year: i64,
-    pub status: String,
-    pub message: String,
-    pub is_incoming: i64,
-    pub created_at: String,
-}
-
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct CreateConnectionRequest {
-    pub addressee_id: String,
-    pub message: Option<String>,
-}
-
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct RespondConnectionRequest {
-    pub status: String,
-}
-
+// 5. Rekomendasi Keahlian
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct EndorseSkillRequest {
     pub note: Option<String>,
@@ -397,51 +370,7 @@ pub struct ApplyJobRequest {
     pub cover_note: String,
 }
 
-// 7. Mentorship
-#[derive(Debug, Serialize, FromRow, ToSchema)]
-pub struct MentorshipOfferDto {
-    pub id: String,
-    pub mentor_id: String,
-    pub mentor_name: String,
-    pub mentor_headline: String,
-    pub mentor_graduation_year: i64,
-    pub topic_category: String,
-    pub title: String,
-    pub description: String,
-    pub max_mentees: i64,
-    pub target_gender: String,
-    pub is_active: i64,
-    pub created_at: String,
-}
-
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct CreateMentorshipOfferRequest {
-    pub topic_category: String,
-    pub title: String,
-    pub description: String,
-    pub max_mentees: Option<i64>,
-}
-
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct RequestMentorshipPayload {
-    pub goal_statement: String,
-}
-
-#[derive(Debug, Serialize, FromRow, ToSchema)]
-pub struct MentorshipRequestDto {
-    pub id: String,
-    pub offer_id: String,
-    pub offer_title: String,
-    pub mentee_id: String,
-    pub mentee_name: String,
-    pub mentor_name: String,
-    pub goal_statement: String,
-    pub status: String,
-    pub mentor_notes: String,
-    pub created_at: String,
-}
-
-// 8. Agenda Kajian, Dauroh & Reuni
+// 7. Agenda Kajian, Dauroh & Reuni
 #[derive(Debug, Serialize, FromRow, ToSchema)]
 pub struct EventDto {
     pub id: String,

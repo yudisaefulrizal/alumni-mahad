@@ -33,8 +33,8 @@ export function renderPrivacyPolicyView(container, onBack) {
           </p>
           <ul style="margin:0.4rem 0 0; padding-left:1.25rem;">
             <li>Informasi kontak pribadi (email, nomor telepon, WhatsApp, Telegram) <strong>tidak pernah ditampilkan</strong> kepada pengguna lawan jenis.</li>
-            <li>Permintaan koneksi jejaring, rekomendasi keahlian, dan program mentorship hanya diperkenankan antar-alumni sesama jenis.</li>
-            <li>Anda dapat mengatur visibilitas kontak pribadi melalui menu <em>Sunting Profil</em> (hanya koneksi sesama gender, semua alumni sesama gender, atau admin saja).</li>
+            <li>Rekomendasi keahlian antar-alumni hanya diperkenankan sesama jenis.</li>
+            <li>Anda dapat mengatur visibilitas kontak pribadi melalui menu <em>Sunting Profil</em> (semua alumni sesama gender atau admin saja).</li>
           </ul>
         </section>
 

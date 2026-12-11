@@ -6,7 +6,6 @@ pub mod feed_handler;
 pub mod forum_handler;
 pub mod institution_handler;
 pub mod job_handler;
-pub mod mentorship_handler;
 pub mod network_handler;
 pub mod profile_handler;
 pub mod program_survey_handler;

@@ -32,11 +32,9 @@ export async function renderProfileView(container, alumniId) {
               ${
                 isMe
                   ? `<button class="btn btn-sm" id="edit-profile-btn">Sunting Profil</button>`
-                  : sameGender
-                    ? detail.connection_status
-                      ? `<span class="badge success">Koneksi: ${escapeHtml(detail.connection_status)}</span>`
-                      : `<button class="btn btn-sm" id="connect-btn">Ajukan Koneksi</button>`
-                    : `<span class="badge warn">Terjaga Adab Lintas-Gender</span>`
+                  : !sameGender
+                    ? `<span class="badge warn">Terjaga Adab Lintas-Gender</span>`
+                    : ''
               }
             </div>
           </div>
@@ -146,16 +144,6 @@ export async function renderProfileView(container, alumniId) {
       </div>
     `;
 
-    document.getElementById('connect-btn')?.addEventListener('click', async () => {
-      try {
-        await api.post('/network/connections', { addressee_id: p.id, message: 'Salam silaturahmi sesama alumni.' });
-        toast('Permintaan koneksi terkirim');
-        load();
-      } catch (err) {
-        toast(err.message, true);
-      }
-    });
-
     container.querySelectorAll('.endorse-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
         try {
@@ -201,7 +189,6 @@ export async function renderProfileView(container, alumniId) {
             <div class="field" style="flex:1;"><label>WhatsApp</label><input name="whatsapp" value="${escapeHtml(p.whatsapp || '')}" /></div>
             <div class="field" style="flex:1;"><label>Privasi Kontak</label>
               <select name="contact_visibility">
-                <option value="connections_same_gender" ${p.contact_visibility === 'connections_same_gender' ? 'selected' : ''}>Koneksi Sesama Gender</option>
                 <option value="same_gender_alumni" ${p.contact_visibility === 'same_gender_alumni' ? 'selected' : ''}>Semua Alumni Sesama Gender</option>
                 <option value="admin_only" ${p.contact_visibility === 'admin_only' ? 'selected' : ''}>Admin Saja</option>
               </select>

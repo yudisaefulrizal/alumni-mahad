@@ -28,7 +28,7 @@ use crate::{
     config::AppConfig,
     handlers::{
         announcement_handler, auth_handler, directory_handler, event_handler, feed_handler,
-        forum_handler, institution_handler, job_handler, mentorship_handler, network_handler,
+        forum_handler, institution_handler, job_handler, network_handler,
         profile_handler, program_survey_handler, upload_handler,
     },
 };
@@ -97,15 +97,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "/feed/:id/comments",
             get(feed_handler::list_comments).post(feed_handler::create_comment),
         )
-        // 5. Jejaring Koneksi & Rekomendasi Keahlian
-        .route(
-            "/network/connections",
-            get(network_handler::list_connections).post(network_handler::request_connection),
-        )
-        .route(
-            "/network/connections/:id",
-            put(network_handler::respond_connection),
-        )
+        // 5. Rekomendasi Keahlian
         .route(
             "/network/skills/:user_skill_id/endorse",
             post(network_handler::endorse_skill),
@@ -116,21 +108,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             get(job_handler::list_jobs).post(job_handler::create_job),
         )
         .route("/jobs/:id/apply", post(job_handler::apply_job))
-        // 7. Program Mentorship
-        .route(
-            "/mentorships",
-            get(mentorship_handler::list_mentorship_offers)
-                .post(mentorship_handler::create_mentorship_offer),
-        )
-        .route(
-            "/mentorships/:id/request",
-            post(mentorship_handler::request_mentorship),
-        )
-        .route(
-            "/mentorships/my-requests",
-            get(mentorship_handler::list_my_mentorship_requests),
-        )
-        // 8. Agenda Kajian, Dauroh & Reuni
+        // 7. Agenda Kajian, Dauroh & Reuni
         .route(
             "/events",
             get(event_handler::list_events).post(event_handler::create_event),
