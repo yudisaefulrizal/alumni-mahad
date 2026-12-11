@@ -35,9 +35,13 @@ export async function renderFeedView(container) {
           <button
             type="button"
             id="open-create-post-btn"
-            style="flex:1; text-align:left; padding:0.7rem 1rem; border-radius:999px; border:1px solid var(--brand-border); background:var(--bg-subtle); color:var(--text-secondary); font-family:inherit; font-size:0.9rem; font-weight:500; cursor:pointer;"
+            style="flex:1; display:flex; align-items:center; gap:0.55rem; text-align:left; padding:0.7rem 1rem; border-radius:999px; border:1px solid var(--brand-border); background:var(--bg-subtle); color:var(--text-secondary); font-family:inherit; font-size:0.9rem; font-weight:500; cursor:pointer;"
           >
-            Bagikan wawasan, kajian, lowongan, atau agenda...
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:17px; height:17px; flex-shrink:0; color:var(--brand-primary);">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            <span>Bagikan wawasan, kajian, lowongan, atau agenda...</span>
           </button>
         </div>
       </div>
