@@ -23,19 +23,35 @@ export async function renderDirectoryView(container) {
   }
 
   function renderAlumniTab(data) {
+    const extraFilterCount = [
+      filters.graduation_year,
+      filters.city,
+      filters.skill,
+      filters.institution,
+    ].filter((v) => String(v || '').trim() !== '').length;
+    const hasAnyFilter = Boolean(String(filters.q || '').trim() || extraFilterCount > 0);
+
     container.innerHTML = `
       <div class="card">
         <div class="tabs">
           <button class="tab-btn active" id="dir-tab-alumni">Direktori &amp; Sebaran Alumni</button>
           <button class="tab-btn" id="dir-tab-inst">Lembaga Pendidikan &amp; Dakwah</button>
         </div>
-        <form id="search-alumni-form" class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));">
-          <div class="field"><label>Nama / Peran</label><input name="q" value="${escapeHtml(filters.q)}" placeholder="Cari nama..." /></div>
-          <div class="field"><label>Angkatan</label><input name="graduation_year" type="number" value="${escapeHtml(filters.graduation_year)}" placeholder="2018" /></div>
-          <div class="field"><label>Kota</label><input name="city" value="${escapeHtml(filters.city)}" placeholder="Bogor" /></div>
-          <div class="field"><label>Keahlian</label><input name="skill" value="${escapeHtml(filters.skill)}" placeholder="Tahfizh, Arab..." /></div>
-          <div class="field"><label>Lembaga</label><input name="institution" value="${escapeHtml(filters.institution)}" placeholder="Ma'had..." /></div>
-          <div class="field" style="display:flex; align-items:end;"><button class="btn" type="submit" style="width:100%;">Saring</button></div>
+        <form id="quick-search-form" class="row" style="gap:0.5rem;">
+          <input
+            name="q"
+            value="${escapeHtml(filters.q)}"
+            placeholder="Cari nama atau peran alumni..."
+            style="flex:1; min-width:0; padding:0.52rem 0.75rem; border:1px solid var(--brand-border); border-radius:6px; font-family:inherit; font-size:0.9rem;"
+          />
+          <button class="btn btn-sm" type="submit">Cari</button>
+          <button class="btn btn-secondary btn-sm" type="button" id="open-filter-modal-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px; height:15px;">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <span>Filter${extraFilterCount > 0 ? ` (${extraFilterCount})` : ''}</span>
+          </button>
+          ${hasAnyFilter ? `<button class="btn btn-secondary btn-sm" type="button" id="reset-filter-btn">Reset</button>` : ''}
         </form>
       </div>
 
@@ -89,17 +105,55 @@ export async function renderDirectoryView(container) {
 
     bindCommonTabs();
     document.getElementById('open-map-page-btn')?.addEventListener('click', () => navigate('/map'));
-    attachCityDatalist(document.querySelector('#search-alumni-form input[name="city"]'));
     container.querySelectorAll('.city-filter-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         filters.city = chip.dataset.city || '';
         load();
       });
     });
-    document.getElementById('search-alumni-form')?.addEventListener('submit', (e) => {
+
+    document.getElementById('quick-search-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      filters = Object.fromEntries(new FormData(e.target).entries());
+      filters.q = String(new FormData(e.target).get('q') || '').trim();
       load();
+    });
+
+    document.getElementById('reset-filter-btn')?.addEventListener('click', () => {
+      filters = { q: '', graduation_year: '', city: '', skill: '', institution: '' };
+      load();
+    });
+
+    document.getElementById('open-filter-modal-btn')?.addEventListener('click', () => {
+      openModal(
+        'Saring Direktori Alumni',
+        `<form id="search-alumni-form" class="form-grid">
+          <div class="field"><label>Nama / Peran</label><input name="q" value="${escapeHtml(filters.q)}" placeholder="Cari nama..." /></div>
+          <div class="row">
+            <div class="field" style="flex:1;"><label>Angkatan</label><input name="graduation_year" type="number" value="${escapeHtml(filters.graduation_year)}" placeholder="2020" /></div>
+            <div class="field" style="flex:1;"><label>Kota</label><input name="city" value="${escapeHtml(filters.city)}" placeholder="Bogor" /></div>
+          </div>
+          <div class="field"><label>Keahlian</label><input name="skill" value="${escapeHtml(filters.skill)}" placeholder="Tahfizh, Bahasa Arab..." /></div>
+          <div class="field"><label>Lembaga</label><input name="institution" value="${escapeHtml(filters.institution)}" placeholder="Ma'had / Sekolah..." /></div>
+          <div class="row-between">
+            <button type="button" class="btn btn-secondary" id="modal-reset-filter-btn">Reset</button>
+            <button type="submit" class="btn">Terapkan Filter</button>
+          </div>
+        </form>`,
+        (close) => {
+          attachCityDatalist(document.querySelector('#search-alumni-form input[name="city"]'));
+          document.getElementById('modal-reset-filter-btn')?.addEventListener('click', () => {
+            filters = { q: '', graduation_year: '', city: '', skill: '', institution: '' };
+            close();
+            load();
+          });
+          document.getElementById('search-alumni-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            filters = Object.fromEntries(new FormData(e.target).entries());
+            close();
+            load();
+          });
+        },
+      );
     });
     container.querySelectorAll('.view-profile-btn').forEach((btn) => {
       btn.addEventListener('click', () => navigate(`/alumni/${btn.dataset.id}`));
