@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { escapeHtml, openModal, toast } from '../components/ui.js';
+import { attachCityDatalist, mountRegionPicker } from '../components/region-picker.js';
 
 export async function renderOpportunitiesView(container) {
   let activeTab = 'jobs';
@@ -80,12 +81,14 @@ export async function renderOpportunitiesView(container) {
               </select>
             </div>
           </div>
-          <div class="field"><label>Kota Lokasi</label><input name="location_city" required /></div>
+          <div id="job-region-picker"></div>
           <div class="field"><label>Kualifikasi</label><textarea name="qualifications" required></textarea></div>
           <div class="field"><label>Deskripsi Tugas</label><textarea name="description" required></textarea></div>
           <button type="submit" class="btn">Publikasikan Lowongan</button>
         </form>`,
         (close) => {
+          const rp = document.getElementById('job-region-picker');
+          if (rp) mountRegionPicker(rp, { provinceName: 'location_province', cityName: 'location_city', countryName: null, required: true });
           document.getElementById('job-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
@@ -198,6 +201,7 @@ export async function renderOpportunitiesView(container) {
           <button type="submit" class="btn">Simpan Agenda</button>
         </form>`,
         (close) => {
+          attachCityDatalist(document.querySelector('#event-form input[name="city"]'));
           document.getElementById('event-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {

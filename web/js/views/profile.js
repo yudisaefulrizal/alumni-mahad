@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { setState, state } from '../state.js';
 import { escapeHtml, genderBadge, initials, openModal, toast } from '../components/ui.js';
+import { attachCityDatalist, mountRegionPicker } from '../components/region-picker.js';
 
 export async function renderProfileView(container, alumniId) {
   const targetId = alumniId || state.user?.id;
@@ -189,10 +190,8 @@ export async function renderProfileView(container, alumniId) {
             <div class="field" style="flex:1;"><label>Peran Saat Ini</label><input name="current_role" value="${escapeHtml(p.current_role)}" /></div>
             <div class="field" style="flex:1;"><label>Lembaga</label><input name="current_institution" value="${escapeHtml(p.current_institution)}" /></div>
           </div>
-          <div class="row">
-            <div class="field" style="flex:1;"><label>Kota</label><input name="city" value="${escapeHtml(p.city)}" /></div>
-            <div class="field" style="flex:1;"><label>Negara</label><input name="country" value="${escapeHtml(p.country)}" /></div>
-          </div>
+          <div id="edit-region-picker"></div>
+          <div class="field"><label>Negara</label><input name="country" value="${escapeHtml(p.country)}" /></div>
           <div class="row">
             <div class="field" style="flex:1;"><label>WhatsApp</label><input name="whatsapp" value="${escapeHtml(p.whatsapp || '')}" /></div>
             <div class="field" style="flex:1;"><label>Privasi Kontak</label>
@@ -207,6 +206,17 @@ export async function renderProfileView(container, alumniId) {
           <button type="submit" class="btn">Simpan Perubahan</button>
         </form>`,
         (close) => {
+          const rp = document.getElementById('edit-region-picker');
+          if (rp) {
+            mountRegionPicker(rp, {
+              provinceName: 'province',
+              cityName: 'city',
+              countryName: null,
+              initialProvince: p.province,
+              initialCity: p.city,
+              initialCountry: p.country,
+            });
+          }
           document.getElementById('edit-prof-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
@@ -284,6 +294,7 @@ export async function renderProfileView(container, alumniId) {
           <button type="submit" class="btn">Simpan</button>
         </form>`,
         (close) => {
+          attachCityDatalist(document.querySelector('#exp-form input[name="city"]'));
           document.getElementById('exp-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const data = Object.fromEntries(new FormData(e.target).entries());

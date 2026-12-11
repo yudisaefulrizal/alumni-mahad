@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { escapeHtml, genderBadge, initials, openModal, toast } from '../components/ui.js';
+import { attachCityDatalist, mountRegionPicker } from '../components/region-picker.js';
 import { navigate } from '../router.js';
 
 const CITY_COORDS = {
@@ -37,7 +38,9 @@ const CITY_COORDS = {
 async function resolveCityCoords(city, country) {
   const key = `${(city || '').trim().toLowerCase()}|${(country || '').trim().toLowerCase()}`;
   const simpleKey = (city || '').trim().toLowerCase();
+  const strippedKey = simpleKey.replace(/^(kabupaten|kota|kab\.)\s+/i, '').trim();
   if (CITY_COORDS[simpleKey]) return CITY_COORDS[simpleKey];
+  if (CITY_COORDS[strippedKey]) return CITY_COORDS[strippedKey];
 
   const cacheKey = `osm_city_coord_${key}`;
   try {
@@ -153,6 +156,7 @@ export async function renderDirectoryView(container) {
 
     bindCommonTabs();
     initAlumniMap(data.distribution);
+    attachCityDatalist(document.querySelector('#search-alumni-form input[name="city"]'));
     container.querySelectorAll('.city-filter-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         filters.city = chip.dataset.city || '';
@@ -223,22 +227,22 @@ export async function renderDirectoryView(container) {
               <option value="yayasan_pendidikan">Yayasan Pendidikan</option>
             </select>
           </div>
-          <div class="row">
-            <div class="field" style="flex:1;"><label>Kota</label><input name="city" required /></div>
-            <div class="field" style="flex:1;"><label>Peran Anda</label>
-              <select name="my_role">
-                <option value="pengajar">Pengajar</option>
-                <option value="dai">Dai</option>
-                <option value="mudir">Mudir / Pimpinan</option>
-                <option value="pengurus">Pengurus</option>
-              </select>
-            </div>
+          <div id="inst-region-picker"></div>
+          <div class="field"><label>Peran Anda</label>
+            <select name="my_role">
+              <option value="pengajar">Pengajar</option>
+              <option value="dai">Dai</option>
+              <option value="mudir">Mudir / Pimpinan</option>
+              <option value="pengurus">Pengurus</option>
+            </select>
           </div>
           <div class="field"><label>Kontak Resmi Lembaga</label><input name="official_contact" /></div>
           <div class="field"><label>Deskripsi Singkat</label><textarea name="description"></textarea></div>
           <button type="submit" class="btn">Simpan Lembaga</button>
         </form>`,
         (close) => {
+          const rp = document.getElementById('inst-region-picker');
+          if (rp) mountRegionPicker(rp, { provinceName: 'province', cityName: 'city', countryName: 'country', required: true });
           document.getElementById('inst-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {

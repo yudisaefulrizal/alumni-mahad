@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { setState } from '../state.js';
 import { toast } from '../components/ui.js';
+import { mountRegionPicker } from '../components/region-picker.js';
 
 export function renderAuthView(container, onAuthenticated) {
   let mode = 'login';
@@ -64,15 +65,10 @@ export function renderAuthView(container, onAuthenticated) {
                 <input type="number" name="graduation_year" required value="2020" min="1980" max="2035" />
               </div>
             </div>
-            <div class="row">
-              <div class="field" style="flex:1;">
-                <label>Kota Domisili</label>
-                <input type="text" name="city" placeholder="Bogor" />
-              </div>
-              <div class="field" style="flex:1;">
-                <label>Lembaga / Profesi Saat Ini</label>
-                <input type="text" name="current_institution" placeholder="Ma'had / Sekolah / Instansi" />
-              </div>
+            <div id="reg-region-picker"></div>
+            <div class="field">
+              <label>Lembaga / Profesi Saat Ini</label>
+              <input type="text" name="current_institution" placeholder="Ma'had / Sekolah / Instansi" />
             </div>
             <button type="submit" class="btn">Daftar &amp; Masuk</button>
           </form>
@@ -89,6 +85,11 @@ export function renderAuthView(container, onAuthenticated) {
       mode = 'register';
       render();
     });
+
+    if (mode === 'register') {
+      const rp = document.getElementById('reg-region-picker');
+      if (rp) mountRegionPicker(rp, { provinceName: 'province', cityName: 'city', countryName: 'country' });
+    }
 
     document.getElementById('auth-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
