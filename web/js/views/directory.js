@@ -2,6 +2,70 @@ import { api } from '../api.js';
 import { escapeHtml, genderBadge, initials, openModal, toast } from '../components/ui.js';
 import { navigate } from '../router.js';
 
+const CITY_COORDS = {
+  bogor: [-6.5971, 106.806],
+  'kabupaten bogor': [-6.5518, 106.6291],
+  jakarta: [-6.2088, 106.8456],
+  depok: [-6.4025, 106.7942],
+  bekasi: [-6.2383, 106.9756],
+  tangerang: [-6.1702, 106.6403],
+  bandung: [-6.9175, 107.6191],
+  cirebon: [-6.732, 108.5523],
+  semarang: [-6.9667, 110.4167],
+  yogyakarta: [-7.7956, 110.3695],
+  solo: [-7.5755, 110.8243],
+  surakarta: [-7.5755, 110.8243],
+  surabaya: [-7.2575, 112.7521],
+  malang: [-7.9666, 112.6326],
+  medan: [3.5952, 98.6722],
+  palembang: [-2.9761, 104.7754],
+  makassar: [-5.1477, 119.4327],
+  bandaaceh: [5.5483, 95.3238],
+  padang: [-0.9471, 100.4172],
+  pekanbaru: [0.5071, 101.4478],
+  balikpapan: [-1.2379, 116.8529],
+  banjarmasin: [-3.3186, 114.5944],
+  madinah: [24.5247, 39.5692],
+  makkah: [21.3891, 39.8579],
+  riyadh: [24.7136, 46.6753],
+  jeddah: [21.4858, 39.1925],
+  kairo: [30.0444, 31.2357],
+  cairo: [30.0444, 31.2357],
+  'kuala lumpur': [3.139, 101.6869],
+};
+
+async function resolveCityCoords(city, country) {
+  const key = `${(city || '').trim().toLowerCase()}|${(country || '').trim().toLowerCase()}`;
+  const simpleKey = (city || '').trim().toLowerCase();
+  if (CITY_COORDS[simpleKey]) return CITY_COORDS[simpleKey];
+
+  const cacheKey = `osm_city_coord_${key}`;
+  try {
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) return JSON.parse(cached);
+  } catch {
+    // ignore storage error
+  }
+
+  try {
+    const q = encodeURIComponent([city, country].filter(Boolean).join(', '));
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${q}&format=json&limit=1`);
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      const coords = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(coords));
+      } catch {
+        // ignore storage error
+      }
+      return coords;
+    }
+  } catch {
+    // fallback silently
+  }
+  return null;
+}
+
 export async function renderDirectoryView(container) {
   let activeTab = 'alumni';
   let filters = { q: '', graduation_year: '', city: '', skill: '', institution: '' };
@@ -38,8 +102,12 @@ export async function renderDirectoryView(container) {
         </form>
       </div>
 
-      <div class="card">
-        <h3 class="card-title">Ringkasan Sebaran Wilayah (${data.distribution.length} wilayah aktif)</h3>
+      <div class="card stack">
+        <div class="row-between">
+          <h3 class="card-title" style="margin:0;">Peta &amp; Ringkasan Sebaran Kota (${data.distribution.length} kota aktif)</h3>
+          <span class="muted">Fokus tingkat kota · OpenStreetMap</span>
+        </div>
+        <div id="alumni-map" style="height:290px; width:100%; border-radius:10px; border:1px solid var(--brand-border); z-index:1;"></div>
         <div class="row">
           ${
             data.distribution.length === 0
@@ -47,7 +115,7 @@ export async function renderDirectoryView(container) {
               : data.distribution
                   .map(
                     (d) =>
-                      `<span class="badge">${escapeHtml(d.city)}, ${escapeHtml(d.country)} (${d.alumni_count})</span>`,
+                      `<button type="button" class="badge city-filter-chip" data-city="${escapeHtml(d.city)}" style="border:none; cursor:pointer;">${escapeHtml(d.city)}, ${escapeHtml(d.country)} (${d.alumni_count})</button>`,
                   )
                   .join('')
           }
@@ -84,6 +152,13 @@ export async function renderDirectoryView(container) {
     `;
 
     bindCommonTabs();
+    initAlumniMap(data.distribution);
+    container.querySelectorAll('.city-filter-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        filters.city = chip.dataset.city || '';
+        load();
+      });
+    });
     document.getElementById('search-alumni-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
       filters = Object.fromEntries(new FormData(e.target).entries());
@@ -190,6 +265,62 @@ export async function renderDirectoryView(container) {
         }
       });
     });
+  }
+
+  async function initAlumniMap(distribution) {
+    const mapEl = document.getElementById('alumni-map');
+    if (!mapEl || typeof window.L === 'undefined') {
+      if (mapEl) {
+        mapEl.innerHTML = `<div class="muted" style="padding:1rem;">Peta OpenStreetMap tidak dapat dimuat (periksa koneksi internet).</div>`;
+      }
+      return;
+    }
+
+    const map = window.L.map(mapEl, { scrollWheelZoom: false }).setView([-2.5, 112.0], 5);
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 18,
+    }).addTo(map);
+
+    const bounds = [];
+    for (const item of distribution) {
+      const coords = await resolveCityCoords(item.city, item.country);
+      if (!coords) continue;
+      bounds.push(coords);
+      const radius = Math.min(26, 8 + item.alumni_count * 3);
+      const marker = window.L.circleMarker(coords, {
+        radius,
+        color: '#0f4c81',
+        weight: 2,
+        fillColor: '#1873ba',
+        fillOpacity: 0.78,
+      }).addTo(map);
+
+      marker.bindPopup(`
+        <div style="font-family:inherit; min-width:140px;">
+          <strong>${escapeHtml(item.city)}</strong><br/>
+          <span>${escapeHtml(item.country)}</span><br/>
+          <strong>${item.alumni_count} Alumni</strong><br/>
+          <button type="button" class="map-city-btn" data-city="${escapeHtml(item.city)}" style="margin-top:6px; padding:4px 8px; border:none; border-radius:4px; background:#1873ba; color:#fff; cursor:pointer; font-size:12px;">
+            Saring Kota Ini
+          </button>
+        </div>
+      `);
+    }
+
+    map.on('popupopen', (e) => {
+      const btn = e.popup.getElement()?.querySelector('.map-city-btn');
+      btn?.addEventListener('click', () => {
+        filters.city = btn.dataset.city || '';
+        load();
+      });
+    });
+
+    if (bounds.length === 1) {
+      map.setView(bounds[0], 10);
+    } else if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 11 });
+    }
   }
 
   function bindCommonTabs() {
