@@ -74,31 +74,43 @@ async function resolveCityCoords(city, country) {
 
 export async function renderMapView(container) {
   let selectedCity = '';
+  let selectedWorkplace = '';
+  let selectedEducation = '';
 
   async function load() {
-    container.innerHTML = `<div class="card muted">Memuat peta sebaran alumni...</div>`;
-    const qs = selectedCity ? `?city=${encodeURIComponent(selectedCity)}` : '';
+    container.innerHTML = `<div class="card muted">Memuat sebaran alumni...</div>`;
+    const params = new URLSearchParams();
+    if (selectedCity) params.set('city', selectedCity);
+    if (selectedWorkplace) params.set('institution', selectedWorkplace);
+    if (selectedEducation) params.set('education', selectedEducation);
+    const qs = params.toString() ? `?${params.toString()}` : '';
     const data = await api.get(`/directory/alumni${qs}`);
     render(data);
   }
 
   function render(data) {
     const totalMapped = data.distribution.reduce((acc, d) => acc + d.alumni_count, 0);
+    const hasFilter = Boolean(selectedCity || selectedWorkplace || selectedEducation);
+    const activeLabels = [
+      selectedCity ? `Kota: ${selectedCity}` : '',
+      selectedWorkplace ? `Lembaga Kerja: ${selectedWorkplace}` : '',
+      selectedEducation ? `Tempat Kuliah: ${selectedEducation}` : '',
+    ].filter(Boolean);
 
     container.innerHTML = `
       <div class="card stack">
         <div class="row-between">
           <div>
-            <h2 style="margin:0; font-size:1.2rem;">Peta Sebaran Alumni</h2>
-            <p class="muted" style="margin:0.15rem 0 0;">Sebaran tingkat kota (${data.distribution.length} kota · ${totalMapped} alumni terdata)</p>
+            <h2 style="margin:0; font-size:1.2rem;">Sebaran Alumni</h2>
+            <p class="muted" style="margin:0.15rem 0 0;">Peta kota (${data.distribution.length} kota · ${totalMapped} alumni), lembaga kerja, &amp; tempat kuliah</p>
           </div>
           ${
-            selectedCity
-              ? `<button class="btn btn-secondary btn-sm" id="reset-map-city-btn">Tampilkan Semua Kota</button>`
+            hasFilter
+              ? `<button class="btn btn-secondary btn-sm" id="reset-map-city-btn">Reset Filter</button>`
               : `<span class="badge success">OpenStreetMap · Fokus Kota</span>`
           }
         </div>
-        <div id="dedicated-alumni-map" style="height:400px; width:100%; border-radius:10px; border:1px solid var(--brand-border); z-index:1;"></div>
+        <div id="dedicated-alumni-map" style="height:360px; width:100%; border-radius:10px; border:1px solid var(--brand-border); z-index:1;"></div>
         <div class="row">
           ${
             data.distribution.length === 0
@@ -113,13 +125,47 @@ export async function renderMapView(container) {
         </div>
       </div>
 
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1rem;">
+        <div class="card stack">
+          <h3 class="card-title" style="margin:0;">Sebaran Lembaga Kerja / Pengabdian</h3>
+          <div class="row">
+            ${
+              (data.workplace_distribution || []).length === 0
+                ? `<span class="muted">Belum ada data lembaga kerja/pengabdian.</span>`
+                : data.workplace_distribution
+                    .map(
+                      (w) =>
+                        `<button type="button" class="badge workplace-chip" data-name="${escapeHtml(w.name)}" style="border:none; cursor:pointer; ${selectedWorkplace === w.name ? 'background:var(--brand-primary); color:#fff;' : ''}">${escapeHtml(w.name)} (${w.alumni_count})</button>`,
+                    )
+                    .join('')
+            }
+          </div>
+        </div>
+
+        <div class="card stack">
+          <h3 class="card-title" style="margin:0;">Sebaran Tempat Kuliah / Studi Lanjut</h3>
+          <div class="row">
+            ${
+              (data.education_distribution || []).length === 0
+                ? `<span class="muted">Belum ada data tempat kuliah alumni.</span>`
+                : data.education_distribution
+                    .map(
+                      (ed) =>
+                        `<button type="button" class="badge edu-chip" data-name="${escapeHtml(ed.name)}" style="border:none; cursor:pointer; ${selectedEducation === ed.name ? 'background:var(--brand-primary); color:#fff;' : ''}">${escapeHtml(ed.name)} (${ed.alumni_count})</button>`,
+                    )
+                    .join('')
+            }
+          </div>
+        </div>
+      </div>
+
       <div class="card stack">
         <h3 class="card-title" style="margin:0;">
-          ${selectedCity ? `Alumni di ${escapeHtml(selectedCity)} (${data.items.length})` : `Daftar Alumni Terdata (${data.items.length})`}
+          ${hasFilter ? `Alumni (${escapeHtml(activeLabels.join(' · '))}) — ${data.items.length}` : `Daftar Alumni Terdata (${data.items.length})`}
         </h3>
         ${
           data.items.length === 0
-            ? `<span class="muted">Tidak ada alumni pada kota terpilih.</span>`
+            ? `<span class="muted">Tidak ada alumni pada filter terpilih.</span>`
             : data.items
                 .map(
                   (u) => `
@@ -145,12 +191,28 @@ export async function renderMapView(container) {
 
     document.getElementById('reset-map-city-btn')?.addEventListener('click', () => {
       selectedCity = '';
+      selectedWorkplace = '';
+      selectedEducation = '';
       load();
     });
 
     container.querySelectorAll('.city-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
-        selectedCity = chip.dataset.city || '';
+        selectedCity = selectedCity === chip.dataset.city ? '' : chip.dataset.city || '';
+        load();
+      });
+    });
+
+    container.querySelectorAll('.workplace-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        selectedWorkplace = selectedWorkplace === chip.dataset.name ? '' : chip.dataset.name || '';
+        load();
+      });
+    });
+
+    container.querySelectorAll('.edu-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        selectedEducation = selectedEducation === chip.dataset.name ? '' : chip.dataset.name || '';
         load();
       });
     });

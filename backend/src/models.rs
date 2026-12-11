@@ -222,10 +222,18 @@ pub struct RegionDistributionDto {
     pub alumni_count: i64,
 }
 
+#[derive(Debug, Serialize, FromRow, ToSchema)]
+pub struct EntityDistributionDto {
+    pub name: String,
+    pub alumni_count: i64,
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct DirectoryResponse {
     pub items: Vec<AlumniProfileDto>,
     pub distribution: Vec<RegionDistributionDto>,
+    pub workplace_distribution: Vec<EntityDistributionDto>,
+    pub education_distribution: Vec<EntityDistributionDto>,
     pub total: i64,
 }
 

@@ -57,6 +57,7 @@ use crate::{
         UserSkillDto,
         AddSkillRequest,
         RegionDistributionDto,
+        EntityDistributionDto,
         DirectoryResponse,
         InstitutionDto,
         CreateInstitutionRequest,
