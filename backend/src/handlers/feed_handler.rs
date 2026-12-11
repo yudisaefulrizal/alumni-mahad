@@ -35,8 +35,9 @@ pub async fn list_posts(
     let posts: Vec<PostDto> = sqlx::query_as(
         r#"
         SELECT p.id, p.author_id, u.full_name AS author_name, u.gender AS author_gender,
+               u.avatar_url AS author_avatar_url,
                u.graduation_year AS author_graduation_year, u.headline AS author_headline,
-               p.category, p.title, p.content, p.tags,
+               p.category, p.title, p.content, p.image_url, p.tags,
                p.likes_count, p.comments_count,
                EXISTS(SELECT 1 FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = ?) AS liked_by_me,
                p.created_at
@@ -75,13 +76,14 @@ pub async fn create_post(
 
     let id = Uuid::new_v4().to_string();
     sqlx::query(
-        "INSERT INTO posts (id, author_id, category, title, content, tags) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO posts (id, author_id, category, title, content, image_url, tags) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&id)
     .bind(&auth.id)
     .bind(req.category.trim())
     .bind(req.title.trim())
     .bind(req.content.trim())
+    .bind(req.image_url.as_deref().unwrap_or("").trim())
     .bind(req.tags.as_deref().unwrap_or("").trim())
     .execute(&state.db)
     .await?;
@@ -89,8 +91,9 @@ pub async fn create_post(
     let post: PostDto = sqlx::query_as(
         r#"
         SELECT p.id, p.author_id, u.full_name AS author_name, u.gender AS author_gender,
+               u.avatar_url AS author_avatar_url,
                u.graduation_year AS author_graduation_year, u.headline AS author_headline,
-               p.category, p.title, p.content, p.tags,
+               p.category, p.title, p.content, p.image_url, p.tags,
                p.likes_count, p.comments_count, 0 AS liked_by_me, p.created_at
         FROM posts p
         JOIN users u ON u.id = p.author_id

@@ -61,6 +61,7 @@ pub struct UserRow {
     pub contact_visibility: String,
     pub is_verified: i64,
     pub is_active: i64,
+    pub avatar_url: String,
     pub created_at: String,
     #[allow(dead_code)]
     pub updated_at: String,
@@ -86,6 +87,7 @@ pub struct AlumniProfileDto {
     pub is_verified: bool,
     pub can_view_contact: bool,
     pub can_connect: bool,
+    pub avatar_url: String,
     pub email: Option<String>,
     pub phone: Option<String>,
     pub whatsapp: Option<String>,
@@ -118,6 +120,7 @@ pub struct UpdateProfileRequest {
     pub whatsapp: Option<String>,
     pub telegram: Option<String>,
     pub contact_visibility: Option<String>,
+    pub avatar_url: Option<String>,
 }
 
 #[derive(Debug, Serialize, FromRow, ToSchema)]
@@ -266,11 +269,13 @@ pub struct PostDto {
     pub author_id: String,
     pub author_name: String,
     pub author_gender: String,
+    pub author_avatar_url: String,
     pub author_graduation_year: i64,
     pub author_headline: String,
     pub category: String,
     pub title: String,
     pub content: String,
+    pub image_url: String,
     pub tags: String,
     pub likes_count: i64,
     pub comments_count: i64,
@@ -283,6 +288,7 @@ pub struct CreatePostRequest {
     pub category: String,
     pub title: String,
     pub content: String,
+    pub image_url: Option<String>,
     pub tags: Option<String>,
 }
 

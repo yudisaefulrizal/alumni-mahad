@@ -37,6 +37,7 @@ pub fn user_row_to_profile_dto(
         is_verified: row.is_verified != 0,
         can_view_contact,
         can_connect,
+        avatar_url: row.avatar_url.clone(),
         email: if can_view_contact {
             Some(row.email.clone())
         } else {

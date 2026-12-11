@@ -11,7 +11,7 @@ async function request(path, options = {}) {
     headers,
     credentials: 'include',
     body:
-      options.body && typeof options.body !== 'string'
+      options.body && !(options.body instanceof FormData) && typeof options.body !== 'string'
         ? JSON.stringify(options.body)
         : options.body,
   });
@@ -38,4 +38,9 @@ export const api = {
   post: (path, body) => request(path, { method: 'POST', body }),
   put: (path, body) => request(path, { method: 'PUT', body }),
   del: (path) => request(path, { method: 'DELETE' }),
+  uploadImage: (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request('/uploads/image', { method: 'POST', body: fd });
+  },
 };

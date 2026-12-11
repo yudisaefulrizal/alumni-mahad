@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { setState, state } from '../state.js';
-import { escapeHtml, genderBadge, initials, openModal, toast } from '../components/ui.js';
+import { avatarHtml, escapeHtml, genderBadge, openModal, toast } from '../components/ui.js';
 import { attachCityDatalist, mountRegionPicker } from '../components/region-picker.js';
 
 export async function renderProfileView(container, alumniId) {
@@ -27,7 +27,7 @@ export async function renderProfileView(container, alumniId) {
         <div class="profile-cover-banner lg"></div>
         <div class="profile-cover-body stack">
           <div class="row-between" style="align-items:flex-end;">
-            <div class="avatar lg profile-avatar-overlap ${p.gender === 'akhwat' ? 'akhwat' : ''}">${initials(p.full_name)}</div>
+            ${avatarHtml(p.full_name, p.gender, p.avatar_url, 'lg profile-avatar-overlap')}
             <div class="row" style="margin-top:0.6rem;">
               ${
                 isMe
@@ -184,6 +184,11 @@ export async function renderProfileView(container, alumniId) {
       openModal(
         'Sunting Profil Alumni',
         `<form id="edit-prof-form" class="form-grid">
+          <div class="field">
+            <label>Foto Profil (Otomatis skala maks 1920px &amp; konversi JPEG)</label>
+            <input type="file" id="avatar-file-input" accept="image/*" />
+            <input type="hidden" name="avatar_url" value="${escapeHtml(p.avatar_url || '')}" />
+          </div>
           <div class="field"><label>Nama Lengkap</label><input name="full_name" value="${escapeHtml(p.full_name)}" required /></div>
           <div class="field"><label>Headline</label><input name="headline" value="${escapeHtml(p.headline)}" /></div>
           <div class="row">
@@ -220,7 +225,14 @@ export async function renderProfileView(container, alumniId) {
           document.getElementById('edit-prof-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
-              const updated = await api.put('/profile', Object.fromEntries(new FormData(e.target).entries()));
+              const payload = Object.fromEntries(new FormData(e.target).entries());
+              const fileInput = document.getElementById('avatar-file-input');
+              if (fileInput?.files?.length > 0) {
+                toast('Mengunggah & mengonversi foto ke JPEG...');
+                const up = await api.uploadImage(fileInput.files[0]);
+                payload.avatar_url = up.url;
+              }
+              const updated = await api.put('/profile', payload);
               if (isMe) setState({ user: updated });
               toast('Profil diperbarui');
               close();

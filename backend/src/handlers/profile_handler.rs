@@ -148,6 +148,7 @@ pub async fn update_my_profile(
             whatsapp = COALESCE(?, whatsapp),
             telegram = COALESCE(?, telegram),
             contact_visibility = COALESCE(?, contact_visibility),
+            avatar_url = COALESCE(?, avatar_url),
             updated_at = datetime('now')
         WHERE id = ?
         "#,
@@ -165,6 +166,7 @@ pub async fn update_my_profile(
     .bind(req.whatsapp.as_deref().map(str::trim))
     .bind(req.telegram.as_deref().map(str::trim))
     .bind(req.contact_visibility.as_deref())
+    .bind(req.avatar_url.as_deref().map(str::trim))
     .bind(&auth.id)
     .execute(&state.db)
     .await?;

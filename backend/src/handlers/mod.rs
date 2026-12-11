@@ -10,3 +10,4 @@ pub mod mentorship_handler;
 pub mod network_handler;
 pub mod profile_handler;
 pub mod program_survey_handler;
+pub mod upload_handler;

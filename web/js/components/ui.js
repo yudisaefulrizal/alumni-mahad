@@ -55,3 +55,11 @@ export function genderBadge(gender) {
   const label = gender === 'akhwat' ? 'Akhwat' : 'Ikhwan';
   return `<span class="badge ${escapeHtml(gender)}">${label}</span>`;
 }
+
+export function avatarHtml(name, gender, avatarUrl, extraClass = '') {
+  const cls = `avatar ${gender === 'akhwat' ? 'akhwat' : ''} ${extraClass}`.trim();
+  if (avatarUrl) {
+    return `<div class="${cls}" style="overflow:hidden; padding:0;"><img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" style="width:100%; height:100%; object-fit:cover; display:block;" /></div>`;
+  }
+  return `<div class="${cls}">${initials(name)}</div>`;
+}

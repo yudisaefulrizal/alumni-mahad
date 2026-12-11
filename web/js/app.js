@@ -1,10 +1,11 @@
 import { api } from './api.js';
 import { setState, state } from './state.js';
 import { navigate, registerRoute, resolveRoute, setNotFound } from './router.js';
-import { escapeHtml, genderBadge, initials, toast } from './components/ui.js';
+import { avatarHtml, escapeHtml, genderBadge, toast } from './components/ui.js';
 import { renderAuthView } from './views/auth.js';
 import { renderFeedView } from './views/feed.js';
 import { renderDirectoryView } from './views/directory.js';
+import { renderMapView } from './views/map.js';
 import { renderProfileView } from './views/profile.js';
 import { renderNetworkView } from './views/network.js';
 import { renderOpportunitiesView } from './views/opportunities.js';
@@ -17,6 +18,7 @@ const rootEl = document.getElementById('app-root');
 const ICONS = {
   feed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   directory: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
   network: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
   opportunities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
   community: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
@@ -48,6 +50,7 @@ function renderTopbar() {
   const navItems = [
     { href: '/', label: 'Linimasa', shortLabel: 'Beranda', icon: ICONS.feed },
     { href: '/directory', label: 'Direktori & Lembaga', shortLabel: 'Direktori', icon: ICONS.directory },
+    { href: '/map', label: 'Sebaran Alumni', shortLabel: 'Sebaran', icon: ICONS.map },
     { href: '/network', label: 'Koneksi & Mentorship', shortLabel: 'Jejaring', icon: ICONS.network },
     { href: '/opportunities', label: 'Lowongan & Agenda', shortLabel: 'Agenda', icon: ICONS.opportunities },
     { href: '/community', label: 'Forum & Kabar Ma\'had', shortLabel: 'Forum', icon: ICONS.community },
@@ -72,7 +75,7 @@ function renderTopbar() {
     </div>
   `;
 
-  const bottomItems = [navItems[0], navItems[1], navItems[2], navItems[3], navItems[5]];
+  const bottomItems = [navItems[0], navItems[1], navItems[2], navItems[3], navItems[6]];
   const bottomNav = document.createElement('nav');
   bottomNav.id = 'mobile-bottom-nav';
   bottomNav.className = 'mobile-bottom-nav';
@@ -119,7 +122,7 @@ function renderShell(renderCenter) {
         <div class="card profile-cover-card">
           <div class="profile-cover-banner"></div>
           <div class="profile-cover-body stack">
-            <div class="avatar profile-avatar-overlap ${u.gender === 'akhwat' ? 'akhwat' : ''}">${initials(u.full_name)}</div>
+            ${avatarHtml(u.full_name, u.gender, u.avatar_url, 'profile-avatar-overlap')}
             <div>
               <strong style="display:block; font-size:1.02rem;">${escapeHtml(u.full_name)}</strong>
               <span class="muted">Angkatan ${u.graduation_year}</span>
@@ -233,6 +236,7 @@ async function loadRightRail() {
 function setupRoutes() {
   registerRoute('/', () => renderShell((c) => renderFeedView(c)));
   registerRoute('/directory', () => renderShell((c) => renderDirectoryView(c)));
+  registerRoute('/map', () => renderShell((c) => renderMapView(c)));
   registerRoute('/network', () => renderShell((c) => renderNetworkView(c)));
   registerRoute('/opportunities', () => renderShell((c) => renderOpportunitiesView(c)));
   registerRoute('/community', () => renderShell((c) => renderCommunityView(c)));

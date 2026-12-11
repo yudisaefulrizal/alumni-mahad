@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { escapeHtml, genderBadge, initials, toast } from '../components/ui.js';
+import { avatarHtml, escapeHtml, genderBadge, toast } from '../components/ui.js';
 import { navigate } from '../router.js';
 
 const CATEGORY_LABELS = {
@@ -48,8 +48,13 @@ export async function renderFeedView(container) {
           </div>
           <div class="row-between">
             <input type="text" name="tags" placeholder="Tag (opsional, misal: tahfizh, beasiswa)" style="flex:1; padding:0.45rem 0.65rem; border:1px solid var(--brand-border); border-radius:6px;" />
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              <span>+ Foto</span>
+              <input type="file" id="post-image-input" accept="image/*" style="display:none;" />
+            </label>
             <button type="submit" class="btn">Terbitkan</button>
           </div>
+          <div id="post-image-name" class="muted" style="display:none;"></div>
         </form>
       </div>
 
@@ -75,7 +80,7 @@ export async function renderFeedView(container) {
           <article class="card stack" data-post-id="${escapeHtml(p.id)}">
             <div class="row-between">
               <div class="row">
-                <div class="avatar ${p.author_gender === 'akhwat' ? 'akhwat' : ''}">${initials(p.author_name)}</div>
+                ${avatarHtml(p.author_name, p.author_gender, p.author_avatar_url)}
                 <div>
                   <div class="row">
                     <a href="/alumni/${encodeURIComponent(p.author_id)}" class="author-link" data-id="${escapeHtml(p.author_id)}" style="font-weight:700; color:var(--text-primary); text-decoration:none;">
@@ -92,6 +97,7 @@ export async function renderFeedView(container) {
             <div>
               <h4 style="margin:0 0 0.35rem;">${escapeHtml(p.title)}</h4>
               <p style="margin:0; white-space:pre-line;">${escapeHtml(p.content)}</p>
+              ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" class="post-image" loading="lazy" />` : ''}
               ${p.tags ? `<div class="muted" style="margin-top:0.4rem;">#${escapeHtml(p.tags)}</div>` : ''}
             </div>
             <div class="row">
@@ -111,10 +117,25 @@ export async function renderFeedView(container) {
       </div>
     `;
 
+    document.getElementById('post-image-input')?.addEventListener('change', (e) => {
+      const nameBox = document.getElementById('post-image-name');
+      const file = e.target.files?.[0];
+      if (nameBox && file) {
+        nameBox.style.display = 'block';
+        nameBox.textContent = `Foto dipilih: ${file.name} (akan diskalakan maks 1920px & dikonversi ke JPEG)`;
+      }
+    });
+
     document.getElementById('post-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());
       try {
+        const imgInput = document.getElementById('post-image-input');
+        if (imgInput?.files?.length > 0) {
+          toast('Mengunggah & mengonversi foto ke JPEG...');
+          const up = await api.uploadImage(imgInput.files[0]);
+          payload.image_url = up.url;
+        }
         await api.post('/feed', payload);
         toast('Tulisan berhasil diterbitkan');
         load();

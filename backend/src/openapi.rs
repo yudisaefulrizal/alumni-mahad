@@ -61,6 +61,7 @@ use crate::{
         program_survey_handler::create_mahad_program,
         program_survey_handler::list_my_surveys,
         program_survey_handler::submit_survey,
+        upload_handler::upload_image,
     ),
     components(schemas(
         ApiMessage,
@@ -111,6 +112,7 @@ use crate::{
         CreateMahadProgramRequest,
         TracerSurveyDto,
         SubmitTracerSurveyRequest,
+        upload_handler::UploadImageResponse,
     ))
 )]
 pub struct ApiDoc;

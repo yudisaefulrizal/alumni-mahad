@@ -11,6 +11,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 
 use axum::{
+    extract::DefaultBodyLimit,
     routing::{delete, get, post, put},
     Json, Router,
 };
@@ -28,7 +29,7 @@ use crate::{
     handlers::{
         announcement_handler, auth_handler, directory_handler, event_handler, feed_handler,
         forum_handler, institution_handler, job_handler, mentorship_handler, network_handler,
-        profile_handler, program_survey_handler,
+        profile_handler, program_survey_handler, upload_handler,
     },
 };
 
@@ -157,12 +158,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .post(program_survey_handler::create_mahad_program),
         )
         .route("/surveys/my", get(program_survey_handler::list_my_surveys))
-        .route("/surveys", post(program_survey_handler::submit_survey));
+        .route("/surveys", post(program_survey_handler::submit_survey))
+        // 12. Upload Media (Auto-resize maks 1920px & konversi JPEG)
+        .route(
+            "/uploads/image",
+            post(upload_handler::upload_image).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
+        );
 
     let static_service = ServeDir::new(&web_dir).fallback(ServeFile::new(index_file));
+    let uploads_service = ServeDir::new("data/uploads");
 
     let app = Router::new()
         .nest("/api/v1", api_routes)
+        .nest_service("/uploads", uploads_service)
         .route("/docs", get(openapi::docs_html))
         .fallback_service(static_service)
         .layer(CorsLayer::permissive())

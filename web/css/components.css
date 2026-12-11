@@ -88,6 +88,16 @@
   background: linear-gradient(135deg, #7c3aed, #5b21b6);
 }
 
+.post-image {
+  width: 100%;
+  max-height: 440px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-top: 0.55rem;
+  border: 1px solid var(--brand-border);
+  display: block;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
