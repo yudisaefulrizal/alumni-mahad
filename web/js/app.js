@@ -8,7 +8,6 @@ import { renderDirectoryView } from './views/directory.js';
 import { renderMapView } from './views/map.js';
 import { renderProfileView } from './views/profile.js';
 import { renderOpportunitiesView } from './views/opportunities.js';
-import { renderCommunityView } from './views/community.js';
 import { renderPrivacyPolicyView } from './views/privacy-policy.js';
 
 const topbarEl = document.getElementById('topbar');
@@ -19,7 +18,6 @@ const ICONS = {
   directory: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
   opportunities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
-  community: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
   profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>',
   logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
@@ -50,7 +48,6 @@ function renderTopbar() {
     { href: '/directory', label: 'Direktori & Lembaga', shortLabel: 'Direktori', icon: ICONS.directory },
     { href: '/map', label: 'Sebaran Alumni', shortLabel: 'Sebaran', icon: ICONS.map },
     { href: '/opportunities', label: 'Lowongan & Agenda', shortLabel: 'Agenda', icon: ICONS.opportunities },
-    { href: '/community', label: 'Forum & Kabar Ma\'had', shortLabel: 'Forum', icon: ICONS.community },
     { href: '/profile', label: 'Profil Saya', shortLabel: 'Profil', icon: ICONS.profile },
   ];
 
@@ -72,7 +69,7 @@ function renderTopbar() {
     </div>
   `;
 
-  const bottomItems = [navItems[0], navItems[1], navItems[2], navItems[3], navItems[5]];
+  const bottomItems = [navItems[0], navItems[1], navItems[2], navItems[3], navItems[4]];
   const bottomNav = document.createElement('nav');
   bottomNav.id = 'mobile-bottom-nav';
   bottomNav.className = 'mobile-bottom-nav';
@@ -142,10 +139,6 @@ function renderShell(renderCenter) {
           <h3 class="card-title" style="margin:0;">Agenda Terdekat</h3>
           <div class="muted">Memuat agenda...</div>
         </div>
-        <div class="card stack" id="right-news-card">
-          <h3 class="card-title" style="margin:0;">Kabar Ma'had &amp; Program</h3>
-          <div class="muted">Memuat kabar...</div>
-        </div>
       </aside>
     </div>
   `;
@@ -158,11 +151,7 @@ function renderShell(renderCenter) {
 
 async function loadRightRail() {
   try {
-    const [events, news, programs] = await Promise.all([
-      api.get('/events'),
-      api.get('/announcements'),
-      api.get('/mahad-programs'),
-    ]);
+    const events = await api.get('/events');
 
     const agendaCard = document.getElementById('right-agenda-card');
     if (agendaCard) {
@@ -191,40 +180,6 @@ async function loadRightRail() {
         navigate('/opportunities');
       });
     }
-
-    const newsCard = document.getElementById('right-news-card');
-    if (newsCard) {
-      newsCard.innerHTML = `
-        <div class="row-between">
-          <h3 class="card-title" style="margin:0;">Kabar &amp; Program Ma'had</h3>
-          <a href="/community" class="muted" id="rail-news-link">Semua</a>
-        </div>
-        ${news
-          .slice(0, 2)
-          .map(
-            (n) => `
-          <div class="list-item">
-            <strong style="font-size:0.88rem;">${escapeHtml(n.title)}</strong>
-            <div class="muted">${escapeHtml(n.summary)}</div>
-          </div>`,
-          )
-          .join('')}
-        ${programs
-          .slice(0, 2)
-          .map(
-            (pr) => `
-          <div class="list-item">
-            <span class="badge success">Program Resmi</span>
-            <div style="font-size:0.86rem; font-weight:600; margin-top:0.2rem;">${escapeHtml(pr.title)}</div>
-          </div>`,
-          )
-          .join('')}
-      `;
-      document.getElementById('rail-news-link')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        navigate('/community');
-      });
-    }
   } catch {
     // Abaikan error minor pada panel samping
   }
@@ -235,7 +190,6 @@ function setupRoutes() {
   registerRoute('/directory', () => renderShell((c) => renderDirectoryView(c)));
   registerRoute('/map', () => renderShell((c) => renderMapView(c)));
   registerRoute('/opportunities', () => renderShell((c) => renderOpportunitiesView(c)));
-  registerRoute('/community', () => renderShell((c) => renderCommunityView(c)));
   registerRoute('/privacy-policy', () => renderShell((c) => renderPrivacyPolicyView(c)));
   registerRoute('/profile', () => renderShell((c) => renderProfileView(c, state.user?.id)));
   registerRoute('/alumni/:id', (params) => renderShell((c) => renderProfileView(c, params.id)));

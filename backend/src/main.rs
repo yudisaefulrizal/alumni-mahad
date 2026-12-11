@@ -27,9 +27,8 @@ use crate::{
     auth::AppState,
     config::AppConfig,
     handlers::{
-        announcement_handler, auth_handler, directory_handler, event_handler, feed_handler,
-        forum_handler, institution_handler, job_handler, network_handler,
-        profile_handler, program_survey_handler, upload_handler,
+        auth_handler, directory_handler, event_handler, feed_handler, institution_handler,
+        job_handler, network_handler, profile_handler, upload_handler,
     },
 };
 
@@ -114,31 +113,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             get(event_handler::list_events).post(event_handler::create_event),
         )
         .route("/events/:id/rsvp", post(event_handler::rsvp_event))
-        // 9. Kabar Ma'had, Prestasi & Berita Duka
-        .route(
-            "/announcements",
-            get(announcement_handler::list_announcements)
-                .post(announcement_handler::create_announcement),
-        )
-        // 10. Forum Diskusi Wilayah & Minat
-        .route("/forums/rooms", get(forum_handler::list_rooms))
-        .route(
-            "/forums/rooms/:room_id/threads",
-            get(forum_handler::list_threads).post(forum_handler::create_thread),
-        )
-        .route(
-            "/forums/threads/:thread_id/replies",
-            get(forum_handler::list_replies).post(forum_handler::create_reply),
-        )
-        // 11. Info Program Resmi Ma'had & Survei Kiprah Alumni
-        .route(
-            "/mahad-programs",
-            get(program_survey_handler::list_mahad_programs)
-                .post(program_survey_handler::create_mahad_program),
-        )
-        .route("/surveys/my", get(program_survey_handler::list_my_surveys))
-        .route("/surveys", post(program_survey_handler::submit_survey))
-        // 12. Upload Media (Auto-resize maks 1920px & konversi JPEG)
+        // 8. Upload Media (Auto-resize maks 1920px & konversi JPEG)
         .route(
             "/uploads/image",
             post(upload_handler::upload_image).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
