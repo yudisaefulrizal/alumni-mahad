@@ -70,6 +70,10 @@ export function renderAuthView(container, onAuthenticated) {
               <label>Lembaga / Profesi Saat Ini</label>
               <input type="text" name="current_institution" placeholder="Ma'had / Sekolah / Instansi" />
             </div>
+            <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.84rem; color:var(--text-secondary); cursor:pointer;">
+              <input type="checkbox" name="accepted_privacy_policy" value="true" required style="margin-top:0.2rem; width:auto;" />
+              <span>Saya telah membaca dan menyetujui <a href="/privacy-policy" target="_blank" style="color:var(--brand-primary); font-weight:600;">Kebijakan Privasi &amp; Ketentuan Komunitas</a> Alumni AL Yusro.</span>
+            </label>
             <button type="submit" class="btn">Daftar &amp; Masuk</button>
           </form>
         `
@@ -97,6 +101,13 @@ export function renderAuthView(container, onAuthenticated) {
       const payload = Object.fromEntries(fd.entries());
       if (payload.graduation_year) {
         payload.graduation_year = Number(payload.graduation_year);
+      }
+      if (mode === 'register') {
+        payload.accepted_privacy_policy = fd.get('accepted_privacy_policy') === 'true';
+        if (!payload.accepted_privacy_policy) {
+          toast('Anda wajib menyetujui Kebijakan Privasi & Ketentuan Komunitas', true);
+          return;
+        }
       }
       try {
         const res = await api.post(mode === 'login' ? '/auth/login' : '/auth/register', payload);

@@ -9,6 +9,7 @@ import { renderProfileView } from './views/profile.js';
 import { renderNetworkView } from './views/network.js';
 import { renderOpportunitiesView } from './views/opportunities.js';
 import { renderCommunityView } from './views/community.js';
+import { renderPrivacyPolicyView } from './views/privacy-policy.js';
 
 const topbarEl = document.getElementById('topbar');
 const rootEl = document.getElementById('app-root');
@@ -32,8 +33,14 @@ function renderTopbar() {
     topbarEl.innerHTML = `
       <div class="topbar-inner">
         <a href="/" class="brand"><img src="/assets/logo-al-yusro.png" alt="Logo Alumni AL Yusro" class="brand-logo" /><span>Alumni AL Yusro</span></a>
+        <a href="/privacy-policy" data-public-nav="/privacy-policy" class="nav-link">Kebijakan Privasi</a>
       </div>
     `;
+    topbarEl.querySelector('[data-public-nav]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.history.pushState({}, '', '/privacy-policy');
+      boot();
+    });
     return;
   }
 
@@ -229,12 +236,33 @@ function setupRoutes() {
   registerRoute('/network', () => renderShell((c) => renderNetworkView(c)));
   registerRoute('/opportunities', () => renderShell((c) => renderOpportunitiesView(c)));
   registerRoute('/community', () => renderShell((c) => renderCommunityView(c)));
+  registerRoute('/privacy-policy', () => renderShell((c) => renderPrivacyPolicyView(c)));
   registerRoute('/profile', () => renderShell((c) => renderProfileView(c, state.user?.id)));
   registerRoute('/alumni/:id', (params) => renderShell((c) => renderProfileView(c, params.id)));
   setNotFound(() => renderShell((c) => renderFeedView(c)));
 }
 
 async function boot() {
+  if (window.location.pathname === '/privacy-policy') {
+    try {
+      const me = await api.get('/auth/me');
+      setState({ user: me });
+    } catch {
+      setState({ user: null });
+    }
+    if (state.user) {
+      setupRoutes();
+      resolveRoute();
+    } else {
+      renderTopbar();
+      renderPrivacyPolicyView(rootEl, () => {
+        window.history.pushState({}, '', '/');
+        boot();
+      });
+    }
+    return;
+  }
+
   try {
     const me = await api.get('/auth/me');
     setState({ user: me });

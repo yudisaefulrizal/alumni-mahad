@@ -28,6 +28,7 @@ pub struct RegisterRequest {
     pub country: Option<String>,
     pub current_role: Option<String>,
     pub current_institution: Option<String>,
+    pub accepted_privacy_policy: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

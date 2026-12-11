@@ -89,6 +89,11 @@ pub async fn register(
     if req.full_name.trim().is_empty() {
         return Err(AppError::bad_request("Nama lengkap wajib diisi"));
     }
+    if req.accepted_privacy_policy != Some(true) {
+        return Err(AppError::bad_request(
+            "Anda wajib menyetujui Kebijakan Privasi & Ketentuan Komunitas",
+        ));
+    }
 
     let id = Uuid::new_v4().to_string();
     let password_hash = hash_password(&req.password)?;
