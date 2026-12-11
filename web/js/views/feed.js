@@ -30,37 +30,16 @@ export async function renderFeedView(container) {
   function render(posts) {
     container.innerHTML = `
       <div class="card">
-        <h3 class="card-title">Bagikan Wawasan atau Kabar Kiprah</h3>
-        <form id="post-form" class="form-grid">
-          <div class="row">
-            <div class="field" style="flex:1; min-width:160px;">
-              <select name="category" required>
-                <option value="wawasan">Wawasan Keilmuan</option>
-                <option value="catatan_kajian">Catatan Kajian</option>
-                <option value="kabar_studi">Kabar Studi Lanjut</option>
-                <option value="kiprah_dakwah">Kiprah Dakwah &amp; Pengajaran</option>
-                <option value="lowongan">Info Lowongan Pengajar / Dai</option>
-                <option value="agenda">Agenda Kajian, Dauroh &amp; Reuni</option>
-                <option value="tanya_jawab">Tanya Jawab</option>
-              </select>
-            </div>
-            <div class="field" style="flex:2; min-width:220px;">
-              <input type="text" name="title" required placeholder="Judul ringkas tulisan..." />
-            </div>
-          </div>
-          <div class="field">
-            <textarea name="content" required placeholder="Tulis faidah ilmu, catatan kajian, atau kabar pengabdian Anda..."></textarea>
-          </div>
-          <div class="row-between">
-            <input type="text" name="tags" placeholder="Tag (opsional, misal: tahfizh, beasiswa)" style="flex:1; padding:0.45rem 0.65rem; border:1px solid var(--brand-border); border-radius:6px;" />
-            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
-              <span>+ Foto</span>
-              <input type="file" id="post-image-input" accept="image/*" style="display:none;" />
-            </label>
-            <button type="submit" class="btn">Terbitkan</button>
-          </div>
-          <div id="post-image-name" class="muted" style="display:none;"></div>
-        </form>
+        <div class="row" style="gap:0.75rem; flex-wrap:nowrap;">
+          ${avatarHtml(state.user?.full_name || '', state.user?.gender || 'ikhwan', state.user?.avatar_url || '')}
+          <button
+            type="button"
+            id="open-create-post-btn"
+            style="flex:1; text-align:left; padding:0.7rem 1rem; border-radius:999px; border:1px solid var(--brand-border); background:var(--bg-subtle); color:var(--text-secondary); font-family:inherit; font-size:0.9rem; font-weight:500; cursor:pointer;"
+          >
+            Bagikan wawasan, kajian, lowongan, atau agenda...
+          </button>
+        </div>
       </div>
 
       <div class="card">
@@ -129,31 +108,73 @@ export async function renderFeedView(container) {
       </div>
     `;
 
-    document.getElementById('post-image-input')?.addEventListener('change', (e) => {
-      const nameBox = document.getElementById('post-image-name');
-      const file = e.target.files?.[0];
-      if (nameBox && file) {
-        nameBox.style.display = 'block';
-        nameBox.textContent = `Foto dipilih: ${file.name} (akan diskalakan maks 1920px & dikonversi ke JPEG)`;
-      }
-    });
+    document.getElementById('open-create-post-btn')?.addEventListener('click', () => {
+      openModal(
+        'Bagikan Wawasan atau Kabar Kiprah',
+        `<form id="post-form" class="form-grid">
+          <div class="field">
+            <label>Kategori</label>
+            <select name="category" required>
+              <option value="wawasan">Wawasan Keilmuan</option>
+              <option value="catatan_kajian">Catatan Kajian</option>
+              <option value="kabar_studi">Kabar Studi Lanjut</option>
+              <option value="kiprah_dakwah">Kiprah Dakwah &amp; Pengajaran</option>
+              <option value="lowongan">Info Lowongan Pengajar / Dai</option>
+              <option value="agenda">Agenda Kajian, Dauroh &amp; Reuni</option>
+              <option value="tanya_jawab">Tanya Jawab</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Judul</label>
+            <input type="text" name="title" required placeholder="Judul ringkas tulisan..." />
+          </div>
+          <div class="field">
+            <label>Isi Tulisan</label>
+            <textarea name="content" required rows="5" placeholder="Tulis faidah ilmu, catatan kajian, atau kabar pengabdian Anda..."></textarea>
+          </div>
+          <div class="field">
+            <label>Tag (Opsional)</label>
+            <input type="text" name="tags" placeholder="Misal: tahfizh, beasiswa" />
+          </div>
+          <div class="row-between">
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              <span>+ Lampirkan Foto</span>
+              <input type="file" id="post-image-input" accept="image/*" style="display:none;" />
+            </label>
+            <button type="submit" class="btn">Terbitkan</button>
+          </div>
+          <div id="post-image-name" class="muted" style="display:none;"></div>
+        </form>`,
+        (close) => {
+          document.getElementById('post-image-input')?.addEventListener('change', (e) => {
+            const nameBox = document.getElementById('post-image-name');
+            const file = e.target.files?.[0];
+            if (nameBox && file) {
+              nameBox.style.display = 'block';
+              nameBox.textContent = `Foto dipilih: ${file.name} (otomatis skala maks 1920px & JPEG)`;
+            }
+          });
 
-    document.getElementById('post-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const payload = Object.fromEntries(new FormData(e.target).entries());
-      try {
-        const imgInput = document.getElementById('post-image-input');
-        if (imgInput?.files?.length > 0) {
-          toast('Mengunggah & mengonversi foto ke JPEG...');
-          const up = await api.uploadImage(imgInput.files[0]);
-          payload.image_url = up.url;
-        }
-        await api.post('/feed', payload);
-        toast('Tulisan berhasil diterbitkan');
-        load();
-      } catch (err) {
-        toast(err.message, true);
-      }
+          document.getElementById('post-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = Object.fromEntries(new FormData(e.target).entries());
+            try {
+              const imgInput = document.getElementById('post-image-input');
+              if (imgInput?.files?.length > 0) {
+                toast('Mengunggah & mengonversi foto ke JPEG...');
+                const up = await api.uploadImage(imgInput.files[0]);
+                payload.image_url = up.url;
+              }
+              await api.post('/feed', payload);
+              toast('Tulisan berhasil diterbitkan');
+              close();
+              load();
+            } catch (err) {
+              toast(err.message, true);
+            }
+          });
+        },
+      );
     });
 
     container.querySelectorAll('.tab-btn[data-cat]').forEach((btn) => {
