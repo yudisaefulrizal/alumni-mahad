@@ -14,7 +14,27 @@ use crate::{
         ApiMessage, CreateCommentRequest, CreatePostRequest, PostCommentDto, PostDto,
         ReportPostRequest, ReportPostResponse,
     },
+    privacy::ensure_same_gender_interaction,
 };
+
+async fn ensure_post_same_gender(
+    pool: &sqlx::SqlitePool,
+    post_id: &str,
+    viewer_gender: &str,
+) -> AppResult<String> {
+    let row: Option<(String, String)> = sqlx::query_as(
+        "SELECT p.author_id, u.gender FROM posts p JOIN users u ON u.id = p.author_id WHERE p.id = ?",
+    )
+    .bind(post_id)
+    .fetch_optional(pool)
+    .await?;
+
+    let (author_id, author_gender) =
+        row.ok_or_else(|| AppError::not_found("Kiriman tidak ditemukan"))?;
+
+    ensure_same_gender_interaction(viewer_gender, &author_gender, "akses kiriman linimasa")?;
+    Ok(author_id)
+}
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct FeedQuery {
@@ -47,13 +67,15 @@ pub async fn list_posts(
                p.created_at
         FROM posts p
         JOIN users u ON u.id = p.author_id
-        WHERE (? IS NULL OR p.category = ?)
+        WHERE u.gender = ?
+          AND (? IS NULL OR p.category = ?)
         ORDER BY p.created_at DESC
         LIMIT ?
         "#,
     )
     .bind(&auth.id)
     .bind(&auth.id)
+    .bind(&auth.gender)
     .bind(query.category.as_deref())
     .bind(query.category.as_deref())
     .bind(limit)
@@ -124,6 +146,8 @@ pub async fn toggle_like_post(
     auth: AuthUser,
     Path(id): Path<String>,
 ) -> AppResult<Json<ApiMessage>> {
+    ensure_post_same_gender(&state.db, &id, &auth.gender).await?;
+
     let exists: Option<(i64,)> =
         sqlx::query_as("SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?")
             .bind(&id)
@@ -169,20 +193,23 @@ pub async fn toggle_like_post(
 )]
 pub async fn list_comments(
     State(state): State<AppState>,
-    _auth: AuthUser,
+    auth: AuthUser,
     Path(id): Path<String>,
 ) -> AppResult<Json<Vec<PostCommentDto>>> {
+    ensure_post_same_gender(&state.db, &id, &auth.gender).await?;
+
     let comments: Vec<PostCommentDto> = sqlx::query_as(
         r#"
         SELECT c.id, c.post_id, c.author_id, u.full_name AS author_name,
                u.gender AS author_gender, c.content, c.created_at
         FROM post_comments c
         JOIN users u ON u.id = c.author_id
-        WHERE c.post_id = ?
+        WHERE c.post_id = ? AND u.gender = ?
         ORDER BY c.created_at ASC
         "#,
     )
     .bind(&id)
+    .bind(&auth.gender)
     .fetch_all(&state.db)
     .await?;
 
@@ -206,6 +233,7 @@ pub async fn create_comment(
     if req.content.trim().is_empty() {
         return Err(AppError::bad_request("Komentar tidak boleh kosong"));
     }
+    ensure_post_same_gender(&state.db, &id, &auth.gender).await?;
     let comment_id = Uuid::new_v4().to_string();
     sqlx::query("INSERT INTO post_comments (id, post_id, author_id, content) VALUES (?, ?, ?, ?)")
         .bind(&comment_id)
@@ -250,12 +278,7 @@ pub async fn report_post(
     Path(id): Path<String>,
     Json(req): Json<ReportPostRequest>,
 ) -> AppResult<Json<ReportPostResponse>> {
-    let author_id: Option<String> = sqlx::query_scalar("SELECT author_id FROM posts WHERE id = ?")
-        .bind(&id)
-        .fetch_optional(&state.db)
-        .await?;
-
-    let author_id = author_id.ok_or_else(|| AppError::not_found("Kiriman tidak ditemukan"))?;
+    let author_id = ensure_post_same_gender(&state.db, &id, &auth.gender).await?;
     if author_id == auth.id {
         return Err(AppError::bad_request(
             "Tidak dapat melaporkan kiriman sendiri",
