@@ -38,9 +38,6 @@ use crate::{
         feed_handler::create_comment,
         feed_handler::report_post,
         network_handler::endorse_skill,
-        event_handler::list_events,
-        event_handler::create_event,
-        event_handler::rsvp_event,
         upload_handler::upload_image,
     ),
     components(schemas(
@@ -70,9 +67,6 @@ use crate::{
         ReportPostRequest,
         ReportPostResponse,
         EndorseSkillRequest,
-        EventDto,
-        CreateEventRequest,
-        RsvpEventRequest,
         upload_handler::UploadImageResponse,
     ))
 )]

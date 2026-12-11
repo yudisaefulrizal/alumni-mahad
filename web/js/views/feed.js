@@ -9,6 +9,7 @@ const CATEGORY_LABELS = {
   kabar_studi: 'Kabar Studi',
   kiprah_dakwah: 'Kiprah Dakwah',
   lowongan: 'Lowongan',
+  agenda: 'Agenda',
   tanya_jawab: 'Tanya Jawab',
 };
 
@@ -39,6 +40,7 @@ export async function renderFeedView(container) {
                 <option value="kabar_studi">Kabar Studi Lanjut</option>
                 <option value="kiprah_dakwah">Kiprah Dakwah &amp; Pengajaran</option>
                 <option value="lowongan">Info Lowongan Pengajar / Dai</option>
+                <option value="agenda">Agenda Kajian, Dauroh &amp; Reuni</option>
                 <option value="tanya_jawab">Tanya Jawab</option>
               </select>
             </div>

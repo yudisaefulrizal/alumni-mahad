@@ -27,8 +27,8 @@ use crate::{
     auth::AppState,
     config::AppConfig,
     handlers::{
-        auth_handler, directory_handler, event_handler, feed_handler, institution_handler,
-        network_handler, profile_handler, upload_handler,
+        auth_handler, directory_handler, feed_handler, institution_handler, network_handler,
+        profile_handler, upload_handler,
     },
 };
 
@@ -101,13 +101,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "/network/skills/:user_skill_id/endorse",
             post(network_handler::endorse_skill),
         )
-        // 6. Agenda Kajian, Dauroh & Reuni
-        .route(
-            "/events",
-            get(event_handler::list_events).post(event_handler::create_event),
-        )
-        .route("/events/:id/rsvp", post(event_handler::rsvp_event))
-        // 8. Upload Media (Auto-resize maks 1920px & konversi JPEG)
+        // 6. Upload Media (Auto-resize maks 1920px & konversi JPEG)
         .route(
             "/uploads/image",
             post(upload_handler::upload_image).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),

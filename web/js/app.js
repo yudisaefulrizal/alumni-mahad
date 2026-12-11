@@ -7,7 +7,6 @@ import { renderFeedView } from './views/feed.js';
 import { renderDirectoryView } from './views/directory.js';
 import { renderMapView } from './views/map.js';
 import { renderProfileView } from './views/profile.js';
-import { renderOpportunitiesView } from './views/opportunities.js';
 import { renderPrivacyPolicyView } from './views/privacy-policy.js';
 
 const topbarEl = document.getElementById('topbar');
@@ -17,7 +16,6 @@ const ICONS = {
   feed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   directory: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
-  opportunities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
   profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>',
   logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
@@ -47,7 +45,6 @@ function renderTopbar() {
     { href: '/', label: 'Linimasa', shortLabel: 'Beranda', icon: ICONS.feed },
     { href: '/directory', label: 'Direktori & Lembaga', shortLabel: 'Direktori', icon: ICONS.directory },
     { href: '/map', label: 'Sebaran Alumni', shortLabel: 'Sebaran', icon: ICONS.map },
-    { href: '/opportunities', label: 'Agenda', shortLabel: 'Agenda', icon: ICONS.opportunities },
     { href: '/profile', label: 'Profil Saya', shortLabel: 'Profil', icon: ICONS.profile },
   ];
 
@@ -69,7 +66,7 @@ function renderTopbar() {
     </div>
   `;
 
-  const bottomItems = [navItems[0], navItems[1], navItems[2], navItems[3], navItems[4]];
+  const bottomItems = [navItems[0], navItems[1], navItems[2], navItems[3]];
   const bottomNav = document.createElement('nav');
   bottomNav.id = 'mobile-bottom-nav';
   bottomNav.className = 'mobile-bottom-nav';
@@ -151,14 +148,14 @@ function renderShell(renderCenter) {
 
 async function loadRightRail() {
   try {
-    const events = await api.get('/events');
+    const events = await api.get('/feed?category=agenda&limit=3');
 
     const agendaCard = document.getElementById('right-agenda-card');
     if (agendaCard) {
       agendaCard.innerHTML = `
         <div class="row-between">
           <h3 class="card-title" style="margin:0;">Agenda Terdekat</h3>
-          <a href="/opportunities" class="muted" id="rail-events-link">Semua</a>
+          <a href="/" class="muted" id="rail-events-link">Linimasa</a>
         </div>
         ${
           events.length === 0
@@ -169,7 +166,7 @@ async function loadRightRail() {
                   (ev) => `
               <div class="list-item">
                 <strong style="font-size:0.88rem;">${escapeHtml(ev.title)}</strong>
-                <div class="muted">${escapeHtml(ev.start_time)} · ${escapeHtml(ev.city)}</div>
+                <div class="muted">${escapeHtml(ev.author_name)} · ${escapeHtml(ev.created_at)}</div>
               </div>`,
                 )
                 .join('')
@@ -177,7 +174,7 @@ async function loadRightRail() {
       `;
       document.getElementById('rail-events-link')?.addEventListener('click', (e) => {
         e.preventDefault();
-        navigate('/opportunities');
+        navigate('/');
       });
     }
   } catch {
@@ -189,7 +186,6 @@ function setupRoutes() {
   registerRoute('/', () => renderShell((c) => renderFeedView(c)));
   registerRoute('/directory', () => renderShell((c) => renderDirectoryView(c)));
   registerRoute('/map', () => renderShell((c) => renderMapView(c)));
-  registerRoute('/opportunities', () => renderShell((c) => renderOpportunitiesView(c)));
   registerRoute('/privacy-policy', () => renderShell((c) => renderPrivacyPolicyView(c)));
   registerRoute('/profile', () => renderShell((c) => renderProfileView(c, state.user?.id)));
   registerRoute('/alumni/:id', (params) => renderShell((c) => renderProfileView(c, params.id)));
