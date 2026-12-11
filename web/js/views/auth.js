@@ -37,9 +37,6 @@ export function renderAuthView(container, onAuthenticated) {
         `
             : `
           <form id="auth-form" class="form-grid">
-            <div class="privacy-box">
-              Sistem menerapkan adab &amp; privasi komunitas Ma'had: kontak pribadi dan interaksi koneksi/mentorship dijaga ketat sesama jenis (Ikhwan/Akhwat).
-            </div>
             <div class="field">
               <label>Nama Lengkap</label>
               <input type="text" name="full_name" required placeholder="Ustadz Ahmad Fauzan" />
