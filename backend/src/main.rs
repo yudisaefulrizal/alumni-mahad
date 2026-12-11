@@ -28,7 +28,7 @@ use crate::{
     config::AppConfig,
     handlers::{
         auth_handler, directory_handler, event_handler, feed_handler, institution_handler,
-        job_handler, network_handler, profile_handler, upload_handler,
+        network_handler, profile_handler, upload_handler,
     },
 };
 
@@ -101,13 +101,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "/network/skills/:user_skill_id/endorse",
             post(network_handler::endorse_skill),
         )
-        // 6. Papan Lowongan & Pengajar
-        .route(
-            "/jobs",
-            get(job_handler::list_jobs).post(job_handler::create_job),
-        )
-        .route("/jobs/:id/apply", post(job_handler::apply_job))
-        // 7. Agenda Kajian, Dauroh & Reuni
+        // 6. Agenda Kajian, Dauroh & Reuni
         .route(
             "/events",
             get(event_handler::list_events).post(event_handler::create_event),

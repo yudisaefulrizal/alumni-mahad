@@ -328,48 +328,6 @@ pub struct EndorseSkillRequest {
     pub note: Option<String>,
 }
 
-// 6. Lowongan & Pengajar
-#[derive(Debug, Serialize, FromRow, ToSchema)]
-pub struct JobPostingDto {
-    pub id: String,
-    pub posted_by: String,
-    pub poster_name: String,
-    pub institution_id: Option<String>,
-    pub institution_name: Option<String>,
-    pub title: String,
-    pub role_type: String,
-    pub target_gender: String,
-    pub location_city: String,
-    pub location_province: String,
-    pub work_mode: String,
-    pub qualifications: String,
-    pub description: String,
-    pub application_instruction: String,
-    pub deadline: Option<String>,
-    pub is_active: i64,
-    pub created_at: String,
-}
-
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct CreateJobRequest {
-    pub institution_id: Option<String>,
-    pub title: String,
-    pub role_type: String,
-    pub target_gender: String,
-    pub location_city: String,
-    pub location_province: Option<String>,
-    pub work_mode: Option<String>,
-    pub qualifications: String,
-    pub description: String,
-    pub application_instruction: Option<String>,
-    pub deadline: Option<String>,
-}
-
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct ApplyJobRequest {
-    pub cover_note: String,
-}
-
 // 7. Agenda Kajian, Dauroh & Reuni
 #[derive(Debug, Serialize, FromRow, ToSchema)]
 pub struct EventDto {

@@ -45,6 +45,7 @@ impl AuthUser {
         self.role == "super_admin"
     }
 
+    #[allow(dead_code)]
     pub fn is_coordinator_or_admin(&self) -> bool {
         self.is_admin() || self.role == "koordinator_angkatan"
     }

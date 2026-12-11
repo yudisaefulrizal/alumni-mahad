@@ -47,7 +47,7 @@ function renderTopbar() {
     { href: '/', label: 'Linimasa', shortLabel: 'Beranda', icon: ICONS.feed },
     { href: '/directory', label: 'Direktori & Lembaga', shortLabel: 'Direktori', icon: ICONS.directory },
     { href: '/map', label: 'Sebaran Alumni', shortLabel: 'Sebaran', icon: ICONS.map },
-    { href: '/opportunities', label: 'Lowongan & Agenda', shortLabel: 'Agenda', icon: ICONS.opportunities },
+    { href: '/opportunities', label: 'Agenda', shortLabel: 'Agenda', icon: ICONS.opportunities },
     { href: '/profile', label: 'Profil Saya', shortLabel: 'Profil', icon: ICONS.profile },
   ];
 
