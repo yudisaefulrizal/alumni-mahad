@@ -72,11 +72,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/profile/tahfizh-sanad", post(profile_handler::add_tahfizh_sanad))
         .route(
             "/profile/tahfizh-sanad/:id",
-            delete(profile_handler::delete_tahfizh_sanad),
+            put(profile_handler::update_tahfizh_sanad)
+                .delete(profile_handler::delete_tahfizh_sanad),
         )
         .route("/profile/educations", post(profile_handler::add_education))
+        .route(
+            "/profile/educations/:id",
+            put(profile_handler::update_education).delete(profile_handler::delete_education),
+        )
         .route("/profile/experiences", post(profile_handler::add_experience))
+        .route(
+            "/profile/experiences/:id",
+            put(profile_handler::update_experience).delete(profile_handler::delete_experience),
+        )
         .route("/profile/skills", post(profile_handler::add_skill))
+        .route("/profile/skills/:id", delete(profile_handler::delete_skill))
         // 2. Pencarian & Peta Sebaran Alumni
         .route("/directory/alumni", get(directory_handler::search_alumni))
         // 3. Direktori Lembaga Pendidikan & Dakwah

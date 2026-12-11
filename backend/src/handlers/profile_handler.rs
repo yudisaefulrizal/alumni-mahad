@@ -402,3 +402,224 @@ pub async fn add_skill(
 
     Ok((StatusCode::CREATED, Json(dto)))
 }
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/profile/tahfizh-sanad/{id}",
+    tag = "Profil Alumni",
+    params(("id" = String, Path, description = "ID Tahfizh/Sanad")),
+    request_body = CreateTahfizhSanadRequest,
+    responses((status = 200, description = "Riwayat tahfizh/sanad diperbarui", body = TahfizhSanadDto))
+)]
+pub async fn update_tahfizh_sanad(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(id): Path<String>,
+    Json(req): Json<CreateTahfizhSanadRequest>,
+) -> AppResult<Json<TahfizhSanadDto>> {
+    let res = sqlx::query(
+        r#"
+        UPDATE alumni_tahfizh_sanad SET
+            category = ?, title = ?, juz_count = ?, teacher_name = ?,
+            institution = ?, year_obtained = ?, notes = ?
+        WHERE id = ? AND user_id = ?
+        "#,
+    )
+    .bind(req.category.trim())
+    .bind(req.title.trim())
+    .bind(req.juz_count)
+    .bind(req.teacher_name.as_deref().unwrap_or("").trim())
+    .bind(req.institution.as_deref().unwrap_or("").trim())
+    .bind(req.year_obtained)
+    .bind(req.notes.as_deref().unwrap_or("").trim())
+    .bind(&id)
+    .bind(&auth.id)
+    .execute(&state.db)
+    .await?;
+
+    if res.rows_affected() == 0 {
+        return Err(AppError::not_found("Data tidak ditemukan"));
+    }
+
+    let item: TahfizhSanadDto = sqlx::query_as(
+        "SELECT id, user_id, category, title, juz_count, teacher_name, institution, year_obtained, notes FROM alumni_tahfizh_sanad WHERE id = ?",
+    )
+    .bind(&id)
+    .fetch_one(&state.db)
+    .await?;
+
+    Ok(Json(item))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/profile/educations/{id}",
+    tag = "Profil Alumni",
+    params(("id" = String, Path, description = "ID Pendidikan")),
+    request_body = CreateEducationRequest,
+    responses((status = 200, description = "Pendidikan diperbarui", body = EducationDto))
+)]
+pub async fn update_education(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(id): Path<String>,
+    Json(req): Json<CreateEducationRequest>,
+) -> AppResult<Json<EducationDto>> {
+    let res = sqlx::query(
+        r#"
+        UPDATE alumni_educations SET
+            institution_name = ?, degree = ?, field_of_study = ?, country = ?,
+            start_year = ?, end_year = ?, is_current = ?, description = ?
+        WHERE id = ? AND user_id = ?
+        "#,
+    )
+    .bind(req.institution_name.trim())
+    .bind(req.degree.trim())
+    .bind(req.field_of_study.trim())
+    .bind(req.country.as_deref().unwrap_or("Indonesia").trim())
+    .bind(req.start_year)
+    .bind(req.end_year)
+    .bind(if req.is_current.unwrap_or(false) { 1 } else { 0 })
+    .bind(req.description.as_deref().unwrap_or("").trim())
+    .bind(&id)
+    .bind(&auth.id)
+    .execute(&state.db)
+    .await?;
+
+    if res.rows_affected() == 0 {
+        return Err(AppError::not_found("Data tidak ditemukan"));
+    }
+
+    let item: EducationDto = sqlx::query_as(
+        "SELECT id, user_id, institution_name, degree, field_of_study, country, start_year, end_year, is_current, description FROM alumni_educations WHERE id = ?",
+    )
+    .bind(&id)
+    .fetch_one(&state.db)
+    .await?;
+
+    Ok(Json(item))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/profile/educations/{id}",
+    tag = "Profil Alumni",
+    params(("id" = String, Path, description = "ID Pendidikan")),
+    responses((status = 200, description = "Pendidikan dihapus", body = ApiMessage))
+)]
+pub async fn delete_education(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(id): Path<String>,
+) -> AppResult<Json<ApiMessage>> {
+    let res = sqlx::query("DELETE FROM alumni_educations WHERE id = ? AND user_id = ?")
+        .bind(&id)
+        .bind(&auth.id)
+        .execute(&state.db)
+        .await?;
+    if res.rows_affected() == 0 {
+        return Err(AppError::not_found("Data tidak ditemukan"));
+    }
+    Ok(Json(ApiMessage {
+        message: "Riwayat pendidikan dihapus".to_string(),
+    }))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/profile/experiences/{id}",
+    tag = "Profil Alumni",
+    params(("id" = String, Path, description = "ID Pengalaman")),
+    request_body = CreateExperienceRequest,
+    responses((status = 200, description = "Pengalaman diperbarui", body = ExperienceDto))
+)]
+pub async fn update_experience(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(id): Path<String>,
+    Json(req): Json<CreateExperienceRequest>,
+) -> AppResult<Json<ExperienceDto>> {
+    let res = sqlx::query(
+        r#"
+        UPDATE alumni_experiences SET
+            role_title = ?, organization_name = ?, category = ?, city = ?,
+            start_year = ?, end_year = ?, is_current = ?, description = ?
+        WHERE id = ? AND user_id = ?
+        "#,
+    )
+    .bind(req.role_title.trim())
+    .bind(req.organization_name.trim())
+    .bind(req.category.trim())
+    .bind(req.city.as_deref().unwrap_or("").trim())
+    .bind(req.start_year)
+    .bind(req.end_year)
+    .bind(if req.is_current.unwrap_or(false) { 1 } else { 0 })
+    .bind(req.description.as_deref().unwrap_or("").trim())
+    .bind(&id)
+    .bind(&auth.id)
+    .execute(&state.db)
+    .await?;
+
+    if res.rows_affected() == 0 {
+        return Err(AppError::not_found("Data tidak ditemukan"));
+    }
+
+    let item: ExperienceDto = sqlx::query_as(
+        "SELECT id, user_id, role_title, organization_name, category, city, start_year, end_year, is_current, description FROM alumni_experiences WHERE id = ?",
+    )
+    .bind(&id)
+    .fetch_one(&state.db)
+    .await?;
+
+    Ok(Json(item))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/profile/experiences/{id}",
+    tag = "Profil Alumni",
+    params(("id" = String, Path, description = "ID Pengalaman")),
+    responses((status = 200, description = "Pengalaman dihapus", body = ApiMessage))
+)]
+pub async fn delete_experience(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(id): Path<String>,
+) -> AppResult<Json<ApiMessage>> {
+    let res = sqlx::query("DELETE FROM alumni_experiences WHERE id = ? AND user_id = ?")
+        .bind(&id)
+        .bind(&auth.id)
+        .execute(&state.db)
+        .await?;
+    if res.rows_affected() == 0 {
+        return Err(AppError::not_found("Data tidak ditemukan"));
+    }
+    Ok(Json(ApiMessage {
+        message: "Riwayat pengabdian dihapus".to_string(),
+    }))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/profile/skills/{id}",
+    tag = "Profil Alumni",
+    params(("id" = String, Path, description = "ID Keahlian Alumni")),
+    responses((status = 200, description = "Keahlian dihapus", body = ApiMessage))
+)]
+pub async fn delete_skill(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(id): Path<String>,
+) -> AppResult<Json<ApiMessage>> {
+    let res = sqlx::query("DELETE FROM user_skills WHERE id = ? AND user_id = ?")
+        .bind(&id)
+        .bind(&auth.id)
+        .execute(&state.db)
+        .await?;
+    if res.rows_affected() == 0 {
+        return Err(AppError::not_found("Keahlian tidak ditemukan"));
+    }
+    Ok(Json(ApiMessage {
+        message: "Keahlian dihapus".to_string(),
+    }))
+}

@@ -74,7 +74,14 @@ export async function renderProfileView(container, alumniId) {
                 <strong>${escapeHtml(t.title)}</strong> <span class="badge">${escapeHtml(t.category)}</span>
                 <div class="muted">${escapeHtml(t.teacher_name || '')} ${t.juz_count ? `· ${t.juz_count} Juz` : ''} ${t.year_obtained ? `· ${t.year_obtained}` : ''}</div>
               </div>
-              ${isMe ? `<button class="btn btn-secondary btn-sm del-tahfizh-btn" data-id="${escapeHtml(t.id)}">Hapus</button>` : ''}
+              ${
+                isMe
+                  ? `<div class="row">
+                      <button class="btn btn-secondary btn-sm edit-tahfizh-btn" data-id="${escapeHtml(t.id)}">Edit</button>
+                      <button class="btn btn-secondary btn-sm del-tahfizh-btn" data-id="${escapeHtml(t.id)}">Hapus</button>
+                    </div>`
+                  : ''
+              }
             </div>`,
                 )
                 .join('')
@@ -92,9 +99,19 @@ export async function renderProfileView(container, alumniId) {
             : detail.experiences
                 .map(
                   (ex) => `
-            <div class="list-item">
-              <strong>${escapeHtml(ex.role_title)}</strong> — ${escapeHtml(ex.organization_name)} <span class="badge">${escapeHtml(ex.category)}</span>
-              <div class="muted">${ex.start_year} - ${ex.is_current ? 'Sekarang' : ex.end_year || '-'} · ${escapeHtml(ex.city)}</div>
+            <div class="list-item row-between">
+              <div>
+                <strong>${escapeHtml(ex.role_title)}</strong> — ${escapeHtml(ex.organization_name)} <span class="badge">${escapeHtml(ex.category)}</span>
+                <div class="muted">${ex.start_year} - ${ex.is_current ? 'Sekarang' : ex.end_year || '-'} · ${escapeHtml(ex.city)}</div>
+              </div>
+              ${
+                isMe
+                  ? `<div class="row">
+                      <button class="btn btn-secondary btn-sm edit-exp-btn" data-id="${escapeHtml(ex.id)}">Edit</button>
+                      <button class="btn btn-secondary btn-sm del-exp-btn" data-id="${escapeHtml(ex.id)}">Hapus</button>
+                    </div>`
+                  : ''
+              }
             </div>`,
                 )
                 .join('')
@@ -112,9 +129,19 @@ export async function renderProfileView(container, alumniId) {
             : detail.educations
                 .map(
                   (ed) => `
-            <div class="list-item">
-              <strong>${escapeHtml(ed.degree)} ${escapeHtml(ed.field_of_study)}</strong> — ${escapeHtml(ed.institution_name)}
-              <div class="muted">${ed.start_year} - ${ed.is_current ? 'Sekarang' : ed.end_year || '-'} · ${escapeHtml(ed.country)}</div>
+            <div class="list-item row-between">
+              <div>
+                <strong>${escapeHtml(ed.degree)} ${escapeHtml(ed.field_of_study)}</strong> — ${escapeHtml(ed.institution_name)}
+                <div class="muted">${ed.start_year} - ${ed.is_current ? 'Sekarang' : ed.end_year || '-'} · ${escapeHtml(ed.country)}</div>
+              </div>
+              ${
+                isMe
+                  ? `<div class="row">
+                      <button class="btn btn-secondary btn-sm edit-edu-btn" data-id="${escapeHtml(ed.id)}">Edit</button>
+                      <button class="btn btn-secondary btn-sm del-edu-btn" data-id="${escapeHtml(ed.id)}">Hapus</button>
+                    </div>`
+                  : ''
+              }
             </div>`,
                 )
                 .join('')
@@ -136,6 +163,7 @@ export async function renderProfileView(container, alumniId) {
               <div class="badge" style="gap:0.4rem; padding:0.35rem 0.65rem;">
                 <span>${escapeHtml(s.skill_name)} (${escapeHtml(s.proficiency)}) · ${s.endorsements_count} rek.</span>
                 ${!isMe && sameGender ? `<button class="btn btn-sm endorse-btn" data-id="${escapeHtml(s.user_skill_id)}" style="padding:0.1rem 0.4rem; font-size:0.72rem;">+Rek</button>` : ''}
+                ${isMe ? `<button class="btn btn-secondary btn-sm del-skill-btn" data-id="${escapeHtml(s.user_skill_id)}" style="padding:0.05rem 0.35rem; font-size:0.75rem;" title="Hapus keahlian">×</button>` : ''}
               </div>`,
                   )
                   .join('')
@@ -161,6 +189,63 @@ export async function renderProfileView(container, alumniId) {
         try {
           await api.del(`/profile/tahfizh-sanad/${btn.dataset.id}`);
           toast('Riwayat dihapus');
+          load();
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+    });
+
+    container.querySelectorAll('.edit-tahfizh-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = detail.tahfizh_sanad.find((x) => x.id === btn.dataset.id);
+        if (item) openTahfizhModal(item);
+      });
+    });
+
+    container.querySelectorAll('.del-exp-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await api.del(`/profile/experiences/${btn.dataset.id}`);
+          toast('Riwayat pengabdian dihapus');
+          load();
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+    });
+
+    container.querySelectorAll('.edit-exp-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = detail.experiences.find((x) => x.id === btn.dataset.id);
+        if (item) openExperienceModal(item);
+      });
+    });
+
+    container.querySelectorAll('.del-edu-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await api.del(`/profile/educations/${btn.dataset.id}`);
+          toast('Riwayat pendidikan dihapus');
+          load();
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+    });
+
+    container.querySelectorAll('.edit-edu-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = detail.educations.find((x) => x.id === btn.dataset.id);
+        if (item) openEducationModal(item);
+      });
+    });
+
+    container.querySelectorAll('.del-skill-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await api.del(`/profile/skills/${btn.dataset.id}`);
+          toast('Keahlian dihapus');
           load();
         } catch (err) {
           toast(err.message, true);
@@ -232,24 +317,24 @@ export async function renderProfileView(container, alumniId) {
       );
     });
 
-    document.getElementById('add-tahfizh-btn')?.addEventListener('click', () => {
+    function openTahfizhModal(existing = null) {
       openModal(
-        'Tambah Riwayat Hafalan / Sanad',
+        existing ? 'Sunting Riwayat Hafalan / Sanad' : 'Tambah Riwayat Hafalan / Sanad',
         `<form id="tahfizh-form" class="form-grid">
           <div class="field"><label>Kategori</label>
             <select name="category">
-              <option value="tahfizh_quran">Tahfizh Al-Qur'an</option>
-              <option value="sanad_quran">Sanad Al-Qur'an</option>
-              <option value="sanad_kitab">Sanad Kitab</option>
-              <option value="qiraat">Qira'at</option>
+              <option value="tahfizh_quran" ${existing?.category === 'tahfizh_quran' ? 'selected' : ''}>Tahfizh Al-Qur'an</option>
+              <option value="sanad_quran" ${existing?.category === 'sanad_quran' ? 'selected' : ''}>Sanad Al-Qur'an</option>
+              <option value="sanad_kitab" ${existing?.category === 'sanad_kitab' ? 'selected' : ''}>Sanad Kitab</option>
+              <option value="qiraat" ${existing?.category === 'qiraat' ? 'selected' : ''}>Qira'at</option>
             </select>
           </div>
-          <div class="field"><label>Judul / Keterangan</label><input name="title" required placeholder="Hafal 30 Juz Mutqin / Sanad Jazariyah" /></div>
+          <div class="field"><label>Judul / Keterangan</label><input name="title" required value="${escapeHtml(existing?.title || '')}" placeholder="Hafal 30 Juz Mutqin / Sanad Jazariyah" /></div>
           <div class="row">
-            <div class="field" style="flex:1;"><label>Jumlah Juz</label><input type="number" name="juz_count" /></div>
-            <div class="field" style="flex:1;"><label>Tahun</label><input type="number" name="year_obtained" /></div>
+            <div class="field" style="flex:1;"><label>Jumlah Juz</label><input type="number" name="juz_count" value="${existing?.juz_count ?? ''}" /></div>
+            <div class="field" style="flex:1;"><label>Tahun</label><input type="number" name="year_obtained" value="${existing?.year_obtained ?? ''}" /></div>
           </div>
-          <div class="field"><label>Guru / Syaikh</label><input name="teacher_name" /></div>
+          <div class="field"><label>Guru / Syaikh</label><input name="teacher_name" value="${escapeHtml(existing?.teacher_name || '')}" /></div>
           <button type="submit" class="btn">Simpan</button>
         </form>`,
         (close) => {
@@ -259,8 +344,13 @@ export async function renderProfileView(container, alumniId) {
             data.juz_count = data.juz_count ? Number(data.juz_count) : null;
             data.year_obtained = data.year_obtained ? Number(data.year_obtained) : null;
             try {
-              await api.post('/profile/tahfizh-sanad', data);
-              toast('Riwayat tahfizh/sanad ditambahkan');
+              if (existing) {
+                await api.put(`/profile/tahfizh-sanad/${existing.id}`, data);
+                toast('Riwayat tahfizh/sanad diperbarui');
+              } else {
+                await api.post('/profile/tahfizh-sanad', data);
+                toast('Riwayat tahfizh/sanad ditambahkan');
+              }
               close();
               load();
             } catch (err) {
@@ -269,27 +359,30 @@ export async function renderProfileView(container, alumniId) {
           });
         },
       );
-    });
+    }
 
-    document.getElementById('add-exp-btn')?.addEventListener('click', () => {
+    function openExperienceModal(existing = null) {
       openModal(
-        'Tambah Riwayat Pengabdian / Profesi',
+        existing ? 'Sunting Riwayat Pengabdian / Profesi' : 'Tambah Riwayat Pengabdian / Profesi',
         `<form id="exp-form" class="form-grid">
-          <div class="field"><label>Jabatan / Peran</label><input name="role_title" required /></div>
-          <div class="field"><label>Lembaga / Instansi</label><input name="organization_name" required /></div>
+          <div class="field"><label>Jabatan / Peran</label><input name="role_title" required value="${escapeHtml(existing?.role_title || '')}" /></div>
+          <div class="field"><label>Lembaga / Instansi</label><input name="organization_name" required value="${escapeHtml(existing?.organization_name || '')}" /></div>
           <div class="row">
             <div class="field" style="flex:1;"><label>Kategori</label>
               <select name="category">
-                <option value="mengajar">Mengajar</option>
-                <option value="pengabdian">Pengabdian</option>
-                <option value="dakwah">Dakwah</option>
-                <option value="profesional">Profesional</option>
-                <option value="struktural">Struktural</option>
+                <option value="mengajar" ${existing?.category === 'mengajar' ? 'selected' : ''}>Mengajar</option>
+                <option value="pengabdian" ${existing?.category === 'pengabdian' ? 'selected' : ''}>Pengabdian</option>
+                <option value="dakwah" ${existing?.category === 'dakwah' ? 'selected' : ''}>Dakwah</option>
+                <option value="profesional" ${existing?.category === 'profesional' ? 'selected' : ''}>Profesional</option>
+                <option value="struktural" ${existing?.category === 'struktural' ? 'selected' : ''}>Struktural</option>
               </select>
             </div>
-            <div class="field" style="flex:1;"><label>Tahun Mulai</label><input type="number" name="start_year" required value="2022" /></div>
+            <div class="field" style="flex:1;"><label>Tahun Mulai</label><input type="number" name="start_year" required value="${existing?.start_year ?? 2022}" /></div>
           </div>
-          <div class="field"><label>Kota</label><input name="city" /></div>
+          <div class="row">
+            <div class="field" style="flex:1;"><label>Tahun Selesai (Opsional)</label><input type="number" name="end_year" value="${existing?.end_year ?? ''}" /></div>
+            <div class="field" style="flex:1;"><label>Kota</label><input name="city" value="${escapeHtml(existing?.city || '')}" /></div>
+          </div>
           <button type="submit" class="btn">Simpan</button>
         </form>`,
         (close) => {
@@ -298,10 +391,16 @@ export async function renderProfileView(container, alumniId) {
             e.preventDefault();
             const data = Object.fromEntries(new FormData(e.target).entries());
             data.start_year = Number(data.start_year);
-            data.is_current = true;
+            data.end_year = data.end_year ? Number(data.end_year) : null;
+            data.is_current = !data.end_year;
             try {
-              await api.post('/profile/experiences', data);
-              toast('Pengalaman ditambahkan');
+              if (existing) {
+                await api.put(`/profile/experiences/${existing.id}`, data);
+                toast('Pengalaman diperbarui');
+              } else {
+                await api.post('/profile/experiences', data);
+                toast('Pengalaman ditambahkan');
+              }
               close();
               load();
             } catch (err) {
@@ -310,21 +409,22 @@ export async function renderProfileView(container, alumniId) {
           });
         },
       );
-    });
+    }
 
-    document.getElementById('add-edu-btn')?.addEventListener('click', () => {
+    function openEducationModal(existing = null) {
       openModal(
-        'Tambah Pendidikan Lanjut',
+        existing ? 'Sunting Pendidikan Lanjut' : 'Tambah Pendidikan Lanjut',
         `<form id="edu-form" class="form-grid">
-          <div class="field"><label>Nama Universitas / Ma'had Aly</label><input name="institution_name" required /></div>
+          <div class="field"><label>Nama Universitas / Ma'had Aly</label><input name="institution_name" required value="${escapeHtml(existing?.institution_name || '')}" /></div>
           <div class="row">
-            <div class="field" style="flex:1;"><label>Jenjang</label><input name="degree" required placeholder="S1 / S2 / Lc" /></div>
-            <div class="field" style="flex:1;"><label>Bidang Studi</label><input name="field_of_study" required /></div>
+            <div class="field" style="flex:1;"><label>Jenjang</label><input name="degree" required value="${escapeHtml(existing?.degree || '')}" placeholder="S1 / S2 / Lc" /></div>
+            <div class="field" style="flex:1;"><label>Bidang Studi</label><input name="field_of_study" required value="${escapeHtml(existing?.field_of_study || '')}" /></div>
           </div>
           <div class="row">
-            <div class="field" style="flex:1;"><label>Negara</label><input name="country" value="Indonesia" /></div>
-            <div class="field" style="flex:1;"><label>Tahun Masuk</label><input type="number" name="start_year" required value="2020" /></div>
+            <div class="field" style="flex:1;"><label>Negara</label><input name="country" value="${escapeHtml(existing?.country || 'Indonesia')}" /></div>
+            <div class="field" style="flex:1;"><label>Tahun Masuk</label><input type="number" name="start_year" required value="${existing?.start_year ?? 2020}" /></div>
           </div>
+          <div class="field"><label>Tahun Lulus (Kosongkan jika masih aktif)</label><input type="number" name="end_year" value="${existing?.end_year ?? ''}" /></div>
           <button type="submit" class="btn">Simpan</button>
         </form>`,
         (close) => {
@@ -332,9 +432,16 @@ export async function renderProfileView(container, alumniId) {
             e.preventDefault();
             const data = Object.fromEntries(new FormData(e.target).entries());
             data.start_year = Number(data.start_year);
+            data.end_year = data.end_year ? Number(data.end_year) : null;
+            data.is_current = !data.end_year;
             try {
-              await api.post('/profile/educations', data);
-              toast('Pendidikan ditambahkan');
+              if (existing) {
+                await api.put(`/profile/educations/${existing.id}`, data);
+                toast('Pendidikan diperbarui');
+              } else {
+                await api.post('/profile/educations', data);
+                toast('Pendidikan ditambahkan');
+              }
               close();
               load();
             } catch (err) {
@@ -343,7 +450,11 @@ export async function renderProfileView(container, alumniId) {
           });
         },
       );
-    });
+    }
+
+    document.getElementById('add-tahfizh-btn')?.addEventListener('click', () => openTahfizhModal(null));
+    document.getElementById('add-exp-btn')?.addEventListener('click', () => openExperienceModal(null));
+    document.getElementById('add-edu-btn')?.addEventListener('click', () => openEducationModal(null));
 
     document.getElementById('add-skill-btn')?.addEventListener('click', () => {
       openModal(
