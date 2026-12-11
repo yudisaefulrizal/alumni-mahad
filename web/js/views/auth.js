@@ -18,7 +18,7 @@ export function renderAuthView(container, onAuthenticated) {
         </div>
         <div class="tabs">
           <button class="tab-btn ${mode === 'login' ? 'active' : ''}" id="tab-login">Masuk</button>
-          <button class="tab-btn ${mode === 'register' ? 'active' : ''}" id="tab-register">Daftar Alumni</button>
+          <button class="tab-btn ${mode === 'register' ? 'active' : ''}" id="tab-register">Daftar</button>
         </div>
         ${
           mode === 'login'
