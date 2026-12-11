@@ -1,0 +1,371 @@
+import { api } from '../api.js';
+import { setState, state } from '../state.js';
+import { escapeHtml, genderBadge, initials, openModal, toast } from '../components/ui.js';
+
+export async function renderProfileView(container, alumniId) {
+  const targetId = alumniId || state.user?.id;
+  if (!targetId) return;
+
+  async function load() {
+    container.innerHTML = `<div class="card muted">Memuat profil alumni...</div>`;
+    try {
+      const detail = await api.get(`/alumni/${encodeURIComponent(targetId)}`);
+      render(detail);
+    } catch (err) {
+      container.innerHTML = `<div class="card muted">Gagal memuat profil: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function render(detail) {
+    const p = detail.profile;
+    const isMe = state.user?.id === p.id;
+    const sameGender = state.user?.gender === p.gender;
+
+    container.innerHTML = `
+      <div class="card profile-cover-card">
+        <div class="profile-cover-banner lg"></div>
+        <div class="profile-cover-body stack">
+          <div class="row-between" style="align-items:flex-end;">
+            <div class="avatar lg profile-avatar-overlap ${p.gender === 'akhwat' ? 'akhwat' : ''}">${initials(p.full_name)}</div>
+            <div class="row" style="margin-top:0.6rem;">
+              ${
+                isMe
+                  ? `<button class="btn btn-sm" id="edit-profile-btn">Sunting Profil</button>`
+                  : sameGender
+                    ? detail.connection_status
+                      ? `<span class="badge success">Koneksi: ${escapeHtml(detail.connection_status)}</span>`
+                      : `<button class="btn btn-sm" id="connect-btn">Ajukan Koneksi</button>`
+                    : `<span class="badge warn">Terjaga Adab Lintas-Gender</span>`
+              }
+            </div>
+          </div>
+          <div>
+            <div class="row">
+              <h2 style="margin:0; font-size:1.3rem;">${escapeHtml(p.full_name)}</h2>
+              ${genderBadge(p.gender)}
+              <span class="badge">Angkatan ${p.graduation_year}</span>
+            </div>
+            <div class="muted" style="margin-top:0.2rem;">${escapeHtml(p.headline || p.current_role || '')}</div>
+            <div class="muted">${escapeHtml([p.current_institution, p.city, p.province, p.country].filter(Boolean).join(' · '))}</div>
+          </div>
+          ${p.bio ? `<p style="margin:0;">${escapeHtml(p.bio)}</p>` : ''}
+          <div class="privacy-box">
+            ${
+              p.can_view_contact
+                ? `<strong>Kontak Pribadi:</strong> Email: ${escapeHtml(p.email || '-')} · WA: ${escapeHtml(p.whatsapp || '-')} · Telegram: ${escapeHtml(p.telegram || '-')}`
+                : `Kontak pribadi disembunyikan sesuai pengaturan privasi &amp; adab komunitas Ma'had.`
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <div class="row-between">
+          <h3 class="card-title" style="margin:0;">Riwayat Hafalan &amp; Sanad Keilmuan</h3>
+          ${isMe ? `<button class="btn btn-secondary btn-sm" id="add-tahfizh-btn">+ Tambah</button>` : ''}
+        </div>
+        ${
+          detail.tahfizh_sanad.length === 0
+            ? `<span class="muted">Belum ada catatan hafalan/sanad.</span>`
+            : detail.tahfizh_sanad
+                .map(
+                  (t) => `
+            <div class="list-item row-between">
+              <div>
+                <strong>${escapeHtml(t.title)}</strong> <span class="badge">${escapeHtml(t.category)}</span>
+                <div class="muted">${escapeHtml(t.teacher_name || '')} ${t.juz_count ? `· ${t.juz_count} Juz` : ''} ${t.year_obtained ? `· ${t.year_obtained}` : ''}</div>
+              </div>
+              ${isMe ? `<button class="btn btn-secondary btn-sm del-tahfizh-btn" data-id="${escapeHtml(t.id)}">Hapus</button>` : ''}
+            </div>`,
+                )
+                .join('')
+        }
+      </div>
+
+      <div class="card stack">
+        <div class="row-between">
+          <h3 class="card-title" style="margin:0;">Riwayat Pengabdian &amp; Profesi</h3>
+          ${isMe ? `<button class="btn btn-secondary btn-sm" id="add-exp-btn">+ Tambah</button>` : ''}
+        </div>
+        ${
+          detail.experiences.length === 0
+            ? `<span class="muted">Belum ada riwayat pengabdian/profesi.</span>`
+            : detail.experiences
+                .map(
+                  (ex) => `
+            <div class="list-item">
+              <strong>${escapeHtml(ex.role_title)}</strong> — ${escapeHtml(ex.organization_name)} <span class="badge">${escapeHtml(ex.category)}</span>
+              <div class="muted">${ex.start_year} - ${ex.is_current ? 'Sekarang' : ex.end_year || '-'} · ${escapeHtml(ex.city)}</div>
+            </div>`,
+                )
+                .join('')
+        }
+      </div>
+
+      <div class="card stack">
+        <div class="row-between">
+          <h3 class="card-title" style="margin:0;">Pendidikan Lanjut</h3>
+          ${isMe ? `<button class="btn btn-secondary btn-sm" id="add-edu-btn">+ Tambah</button>` : ''}
+        </div>
+        ${
+          detail.educations.length === 0
+            ? `<span class="muted">Belum ada riwayat pendidikan lanjut.</span>`
+            : detail.educations
+                .map(
+                  (ed) => `
+            <div class="list-item">
+              <strong>${escapeHtml(ed.degree)} ${escapeHtml(ed.field_of_study)}</strong> — ${escapeHtml(ed.institution_name)}
+              <div class="muted">${ed.start_year} - ${ed.is_current ? 'Sekarang' : ed.end_year || '-'} · ${escapeHtml(ed.country)}</div>
+            </div>`,
+                )
+                .join('')
+        }
+      </div>
+
+      <div class="card stack">
+        <div class="row-between">
+          <h3 class="card-title" style="margin:0;">Keahlian &amp; Rekomendasi Sejawat</h3>
+          ${isMe ? `<button class="btn btn-secondary btn-sm" id="add-skill-btn">+ Tambah</button>` : ''}
+        </div>
+        <div class="row">
+          ${
+            detail.skills.length === 0
+              ? `<span class="muted">Belum ada keahlian tercatat.</span>`
+              : detail.skills
+                  .map(
+                    (s) => `
+              <div class="badge" style="gap:0.4rem; padding:0.35rem 0.65rem;">
+                <span>${escapeHtml(s.skill_name)} (${escapeHtml(s.proficiency)}) · ${s.endorsements_count} rek.</span>
+                ${!isMe && sameGender ? `<button class="btn btn-sm endorse-btn" data-id="${escapeHtml(s.user_skill_id)}" style="padding:0.1rem 0.4rem; font-size:0.72rem;">+Rek</button>` : ''}
+              </div>`,
+                  )
+                  .join('')
+          }
+        </div>
+      </div>
+    `;
+
+    document.getElementById('connect-btn')?.addEventListener('click', async () => {
+      try {
+        await api.post('/network/connections', { addressee_id: p.id, message: 'Salam silaturahmi sesama alumni.' });
+        toast('Permintaan koneksi terkirim');
+        load();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+
+    container.querySelectorAll('.endorse-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await api.post(`/network/skills/${btn.dataset.id}/endorse`, {});
+          toast('Rekomendasi keahlian diberikan');
+          load();
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+    });
+
+    container.querySelectorAll('.del-tahfizh-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await api.del(`/profile/tahfizh-sanad/${btn.dataset.id}`);
+          toast('Riwayat dihapus');
+          load();
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+    });
+
+    document.getElementById('edit-profile-btn')?.addEventListener('click', () => {
+      openModal(
+        'Sunting Profil Alumni',
+        `<form id="edit-prof-form" class="form-grid">
+          <div class="field"><label>Nama Lengkap</label><input name="full_name" value="${escapeHtml(p.full_name)}" required /></div>
+          <div class="field"><label>Headline</label><input name="headline" value="${escapeHtml(p.headline)}" /></div>
+          <div class="row">
+            <div class="field" style="flex:1;"><label>Peran Saat Ini</label><input name="current_role" value="${escapeHtml(p.current_role)}" /></div>
+            <div class="field" style="flex:1;"><label>Lembaga</label><input name="current_institution" value="${escapeHtml(p.current_institution)}" /></div>
+          </div>
+          <div class="row">
+            <div class="field" style="flex:1;"><label>Kota</label><input name="city" value="${escapeHtml(p.city)}" /></div>
+            <div class="field" style="flex:1;"><label>Negara</label><input name="country" value="${escapeHtml(p.country)}" /></div>
+          </div>
+          <div class="row">
+            <div class="field" style="flex:1;"><label>WhatsApp</label><input name="whatsapp" value="${escapeHtml(p.whatsapp || '')}" /></div>
+            <div class="field" style="flex:1;"><label>Privasi Kontak</label>
+              <select name="contact_visibility">
+                <option value="connections_same_gender" ${p.contact_visibility === 'connections_same_gender' ? 'selected' : ''}>Koneksi Sesama Gender</option>
+                <option value="same_gender_alumni" ${p.contact_visibility === 'same_gender_alumni' ? 'selected' : ''}>Semua Alumni Sesama Gender</option>
+                <option value="admin_only" ${p.contact_visibility === 'admin_only' ? 'selected' : ''}>Admin Saja</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label>Bio</label><textarea name="bio">${escapeHtml(p.bio)}</textarea></div>
+          <button type="submit" class="btn">Simpan Perubahan</button>
+        </form>`,
+        (close) => {
+          document.getElementById('edit-prof-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+              const updated = await api.put('/profile', Object.fromEntries(new FormData(e.target).entries()));
+              if (isMe) setState({ user: updated });
+              toast('Profil diperbarui');
+              close();
+              load();
+            } catch (err) {
+              toast(err.message, true);
+            }
+          });
+        },
+      );
+    });
+
+    document.getElementById('add-tahfizh-btn')?.addEventListener('click', () => {
+      openModal(
+        'Tambah Riwayat Hafalan / Sanad',
+        `<form id="tahfizh-form" class="form-grid">
+          <div class="field"><label>Kategori</label>
+            <select name="category">
+              <option value="tahfizh_quran">Tahfizh Al-Qur'an</option>
+              <option value="sanad_quran">Sanad Al-Qur'an</option>
+              <option value="sanad_kitab">Sanad Kitab</option>
+              <option value="qiraat">Qira'at</option>
+            </select>
+          </div>
+          <div class="field"><label>Judul / Keterangan</label><input name="title" required placeholder="Hafal 30 Juz Mutqin / Sanad Jazariyah" /></div>
+          <div class="row">
+            <div class="field" style="flex:1;"><label>Jumlah Juz</label><input type="number" name="juz_count" /></div>
+            <div class="field" style="flex:1;"><label>Tahun</label><input type="number" name="year_obtained" /></div>
+          </div>
+          <div class="field"><label>Guru / Syaikh</label><input name="teacher_name" /></div>
+          <button type="submit" class="btn">Simpan</button>
+        </form>`,
+        (close) => {
+          document.getElementById('tahfizh-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(e.target).entries());
+            data.juz_count = data.juz_count ? Number(data.juz_count) : null;
+            data.year_obtained = data.year_obtained ? Number(data.year_obtained) : null;
+            try {
+              await api.post('/profile/tahfizh-sanad', data);
+              toast('Riwayat tahfizh/sanad ditambahkan');
+              close();
+              load();
+            } catch (err) {
+              toast(err.message, true);
+            }
+          });
+        },
+      );
+    });
+
+    document.getElementById('add-exp-btn')?.addEventListener('click', () => {
+      openModal(
+        'Tambah Riwayat Pengabdian / Profesi',
+        `<form id="exp-form" class="form-grid">
+          <div class="field"><label>Jabatan / Peran</label><input name="role_title" required /></div>
+          <div class="field"><label>Lembaga / Instansi</label><input name="organization_name" required /></div>
+          <div class="row">
+            <div class="field" style="flex:1;"><label>Kategori</label>
+              <select name="category">
+                <option value="mengajar">Mengajar</option>
+                <option value="pengabdian">Pengabdian</option>
+                <option value="dakwah">Dakwah</option>
+                <option value="profesional">Profesional</option>
+                <option value="struktural">Struktural</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;"><label>Tahun Mulai</label><input type="number" name="start_year" required value="2022" /></div>
+          </div>
+          <div class="field"><label>Kota</label><input name="city" /></div>
+          <button type="submit" class="btn">Simpan</button>
+        </form>`,
+        (close) => {
+          document.getElementById('exp-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(e.target).entries());
+            data.start_year = Number(data.start_year);
+            data.is_current = true;
+            try {
+              await api.post('/profile/experiences', data);
+              toast('Pengalaman ditambahkan');
+              close();
+              load();
+            } catch (err) {
+              toast(err.message, true);
+            }
+          });
+        },
+      );
+    });
+
+    document.getElementById('add-edu-btn')?.addEventListener('click', () => {
+      openModal(
+        'Tambah Pendidikan Lanjut',
+        `<form id="edu-form" class="form-grid">
+          <div class="field"><label>Nama Universitas / Ma'had Aly</label><input name="institution_name" required /></div>
+          <div class="row">
+            <div class="field" style="flex:1;"><label>Jenjang</label><input name="degree" required placeholder="S1 / S2 / Lc" /></div>
+            <div class="field" style="flex:1;"><label>Bidang Studi</label><input name="field_of_study" required /></div>
+          </div>
+          <div class="row">
+            <div class="field" style="flex:1;"><label>Negara</label><input name="country" value="Indonesia" /></div>
+            <div class="field" style="flex:1;"><label>Tahun Masuk</label><input type="number" name="start_year" required value="2020" /></div>
+          </div>
+          <button type="submit" class="btn">Simpan</button>
+        </form>`,
+        (close) => {
+          document.getElementById('edu-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(e.target).entries());
+            data.start_year = Number(data.start_year);
+            try {
+              await api.post('/profile/educations', data);
+              toast('Pendidikan ditambahkan');
+              close();
+              load();
+            } catch (err) {
+              toast(err.message, true);
+            }
+          });
+        },
+      );
+    });
+
+    document.getElementById('add-skill-btn')?.addEventListener('click', () => {
+      openModal(
+        'Tambah Keahlian',
+        `<form id="skill-form" class="form-grid">
+          <div class="field"><label>Nama Keahlian</label><input name="skill_name" required placeholder="Tahfizh / Bahasa Arab / Manajemen" /></div>
+          <div class="field"><label>Tingkat</label>
+            <select name="proficiency">
+              <option value="menengah">Menengah</option>
+              <option value="mahir">Mahir</option>
+              <option value="ahli">Ahli</option>
+              <option value="dasar">Dasar</option>
+            </select>
+          </div>
+          <button type="submit" class="btn">Simpan</button>
+        </form>`,
+        (close) => {
+          document.getElementById('skill-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+              await api.post('/profile/skills', Object.fromEntries(new FormData(e.target).entries()));
+              toast('Keahlian ditambahkan');
+              close();
+              load();
+            } catch (err) {
+              toast(err.message, true);
+            }
+          });
+        },
+      );
+    });
+  }
+
+  load();
+}

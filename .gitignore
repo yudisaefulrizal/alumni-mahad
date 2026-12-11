@@ -1,0 +1,14 @@
+# Rust build & SQLite runtime data
+backend/target/
+backend/data/
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Environment secrets
+.env
+
+# OS / Editor
+.DS_Store
+Thumbs.db

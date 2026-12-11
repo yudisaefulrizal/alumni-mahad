@@ -1,0 +1,35 @@
+:root {
+  --bg-page: #f4f2ee;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3f2ef;
+  --bg-accent-soft: #eef5fc;
+
+  --text-primary: #191919;
+  --text-secondary: #475569;
+  --text-muted: #666666;
+
+  --brand-primary: #1873ba;
+  --brand-primary-dark: #0f4c81;
+  --brand-primary-hover: #125c96;
+  --brand-secondary: #e9b120;
+  --brand-border: #e0dfdc;
+
+  --info-bg: #eff6ff;
+  --info-text: #1e40af;
+  --warn-bg: #fffbeb;
+  --warn-text: #92400e;
+  --danger-bg: #fef2f2;
+  --danger-text: #b91c1c;
+  --success-bg: #ecfdf5;
+  --success-text: #065f46;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+
+  --shadow-sm: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
